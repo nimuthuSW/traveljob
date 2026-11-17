@@ -1058,6 +1058,44 @@ h1, h2, h3, h4 {
   border-color: var(--color-ocean);
 }
 
+.form-input.input-error,
+.form-select.input-error,
+.form-textarea.input-error {
+  border-color: var(--color-coral-hover);
+  background-color: var(--color-coral-soft);
+}
+
+.form-error-msg {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-coral-hover);
+  margin-top: 0.15rem;
+}
+
+.validation-banner {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.validation-banner-success {
+  background-color: var(--color-pine-soft);
+  border: 1px solid var(--color-pine);
+  color: var(--color-pine);
+}
+
+.validation-banner-error {
+  background-color: var(--color-coral-soft);
+  border: 1px solid var(--color-coral-hover);
+  color: var(--color-coral-hover);
+}
+
 /* Payment Plan Radio Cards */
 .plan-selector {
   display: grid;

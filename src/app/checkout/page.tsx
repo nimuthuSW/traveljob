@@ -41,6 +41,7 @@ function CheckoutFlowContent() {
   const [cardCvc, setCardCvc] = useState('842');
   const [isProcessing, setIsProcessing] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Pricing state
   const [pricing, setPricing] = useState({
@@ -143,7 +144,13 @@ function CheckoutFlowContent() {
   const handleApplyPromo = async (codeOverride?: string) => {
     if (!hold) return;
     const codeToTry = (codeOverride ?? promoInput).trim();
-    if (!codeToTry) return;
+    if (!codeToTry) {
+      setPromoFeedback({
+        type: 'err',
+        msg: 'Validation error: Please enter a promo code before clicking Apply.',
+      });
+      return;
+    }
     setPromoFeedback(null);
 
     try {
@@ -170,7 +177,7 @@ function CheckoutFlowContent() {
       setPricing(data.pricing);
       setPromoFeedback({
         type: 'ok',
-        msg: `Applied ${data.promo.code}: ${data.promo.description}!`,
+        msg: `Applied ${data.promo.code}: ${data.promo.description}.`,
       });
     } catch {
       setPromoFeedback({ type: 'err', msg: 'Could not verify promo code.' });
@@ -193,6 +200,45 @@ function CheckoutFlowContent() {
     e.preventDefault();
     if (!hold) return;
     setSubmitError('');
+
+    const errors: Record<string, string> = {};
+    if (!fullName.trim() || fullName.trim().length < 3) {
+      errors.fullName = 'Please enter the lead traveler full name (at least 3 characters).';
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      errors.email = 'Please enter a valid email address for your e-voucher.';
+    }
+    const phoneDigitsCount = phone.replace(/\D/g, '').length;
+    if (phoneDigitsCount < 7) {
+      errors.phone = 'Please enter a valid mobile or WhatsApp number (at least 7 digits).';
+    }
+    if (!country.trim() || country.trim().length < 2) {
+      errors.country = 'Please enter your passport country / nationality.';
+    }
+    if (!pickupLocation.trim() || pickupLocation.trim().length < 3) {
+      errors.pickupLocation = 'Please enter your hotel pickup location or meeting point.';
+    }
+
+    if (paymentGateway === 'STRIPE') {
+      const cardDigits = cardNumber.replace(/[^\d•]/g, '').length;
+      if (cardDigits < 12) {
+        errors.cardNumber = 'Please enter a valid card number.';
+      }
+      if (!/^\d{2}\/\d{2}$/.test(cardExpiry.trim())) {
+        errors.cardExpiry = 'Expiration date must be in MM/YY format.';
+      }
+      if (!/^\d{3,4}$/.test(cardCvc.trim())) {
+        errors.cardCvc = 'Security code must be 3 or 4 digits.';
+      }
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setSubmitError('Please fix the highlighted validation errors before completing payment.');
+      return;
+    }
+
+    setFieldErrors({});
     setIsProcessing(true);
 
     try {
@@ -211,12 +257,12 @@ function CheckoutFlowContent() {
           currency,
           promoCode: appliedPromo,
           leadTraveler: {
-            fullName,
-            email,
-            phone,
-            country,
-            pickupLocation,
-            dietaryOrMedicalNotes: dietaryNotes || 'None',
+            fullName: fullName.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
+            country: country.trim(),
+            pickupLocation: pickupLocation.trim(),
+            dietaryOrMedicalNotes: dietaryNotes.trim() || 'None',
           },
         }),
       });
@@ -290,7 +336,7 @@ function CheckoutFlowContent() {
           </Link>
         </div>
 
-        <form onSubmit={handleConfirmBooking} className="detail-layout">
+        <form onSubmit={handleConfirmBooking} noValidate className="detail-layout">
           {/* LEFT COLUMN: TRAVELER DETAILS & MULTI-GATEWAY PAYMENT */}
           <div>
             {/* STEP 1: LEAD TRAVELER & PICKUP MANIFEST */}
@@ -323,10 +369,16 @@ function CheckoutFlowContent() {
                     id="checkout-fullname"
                     type="text"
                     required
-                    className="form-input"
+                    className={`form-input ${fieldErrors.fullName ? 'input-error' : ''}`}
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      if (fieldErrors.fullName) setFieldErrors((p) => ({ ...p, fullName: '' }));
+                    }}
                   />
+                  {fieldErrors.fullName && (
+                    <div className="form-error-msg">{fieldErrors.fullName}</div>
+                  )}
                 </div>
 
                 <div className="form-group">
@@ -337,10 +389,16 @@ function CheckoutFlowContent() {
                     id="checkout-email"
                     type="email"
                     required
-                    className="form-input"
+                    className={`form-input ${fieldErrors.email ? 'input-error' : ''}`}
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: '' }));
+                    }}
                   />
+                  {fieldErrors.email && (
+                    <div className="form-error-msg">{fieldErrors.email}</div>
+                  )}
                 </div>
 
                 <div className="form-group">
@@ -351,38 +409,57 @@ function CheckoutFlowContent() {
                     id="checkout-phone"
                     type="tel"
                     required
-                    className="form-input"
+                    className={`form-input ${fieldErrors.phone ? 'input-error' : ''}`}
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      if (fieldErrors.phone) setFieldErrors((p) => ({ ...p, phone: '' }));
+                    }}
                   />
+                  {fieldErrors.phone && (
+                    <div className="form-error-msg">{fieldErrors.phone}</div>
+                  )}
                 </div>
 
                 <div className="form-group">
                   <label htmlFor="checkout-country" className="form-label">
-                    Passport Country / Nationality
+                    Passport Country / Nationality *
                   </label>
                   <input
                     id="checkout-country"
                     type="text"
-                    className="form-input"
+                    className={`form-input ${fieldErrors.country ? 'input-error' : ''}`}
                     value={country}
-                    onChange={(e) => setCountry(e.target.value)}
+                    onChange={(e) => {
+                      setCountry(e.target.value);
+                      if (fieldErrors.country) setFieldErrors((p) => ({ ...p, country: '' }));
+                    }}
                   />
+                  {fieldErrors.country && (
+                    <div className="form-error-msg">{fieldErrors.country}</div>
+                  )}
                 </div>
               </div>
 
               <div className="form-group">
                 <label htmlFor="checkout-pickup" className="form-label">
-                  Hotel Pickup Location or Arrival Flight Details
+                  Hotel Pickup Location or Arrival Flight Details *
                 </label>
                 <input
                   id="checkout-pickup"
                   type="text"
-                  className="form-input"
+                  className={`form-input ${fieldErrors.pickupLocation ? 'input-error' : ''}`}
                   value={pickupLocation}
-                  onChange={(e) => setPickupLocation(e.target.value)}
+                  onChange={(e) => {
+                    setPickupLocation(e.target.value);
+                    if (fieldErrors.pickupLocation)
+                      setFieldErrors((p) => ({ ...p, pickupLocation: '' }));
+                  }}
                   placeholder="Enter your hotel name or 'Meet at starting point'"
                 />
+                {fieldErrors.pickupLocation && (
+                  <div className="form-error-msg">{fieldErrors.pickupLocation}</div>
+                )}
               </div>
 
               <div className="form-group" style={{ marginBottom: 0 }}>
@@ -518,41 +595,59 @@ function CheckoutFlowContent() {
 
                   <div className="form-group">
                     <label htmlFor="stripe-card-number" className="form-label">
-                      Card Number
+                      Card Number *
                     </label>
                     <input
                       id="stripe-card-number"
                       type="text"
-                      className="form-input"
+                      className={`form-input ${fieldErrors.cardNumber ? 'input-error' : ''}`}
                       value={cardNumber}
-                      onChange={(e) => setCardNumber(e.target.value)}
+                      onChange={(e) => {
+                        setCardNumber(e.target.value);
+                        if (fieldErrors.cardNumber) setFieldErrors((p) => ({ ...p, cardNumber: '' }));
+                      }}
                     />
+                    {fieldErrors.cardNumber && (
+                      <div className="form-error-msg">{fieldErrors.cardNumber}</div>
+                    )}
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div className="form-group" style={{ marginBottom: 0 }}>
                       <label htmlFor="stripe-card-expiry" className="form-label">
-                        Expiration Date
+                        Expiration Date *
                       </label>
                       <input
                         id="stripe-card-expiry"
                         type="text"
-                        className="form-input"
+                        className={`form-input ${fieldErrors.cardExpiry ? 'input-error' : ''}`}
                         value={cardExpiry}
-                        onChange={(e) => setCardExpiry(e.target.value)}
+                        onChange={(e) => {
+                          setCardExpiry(e.target.value);
+                          if (fieldErrors.cardExpiry) setFieldErrors((p) => ({ ...p, cardExpiry: '' }));
+                        }}
                       />
+                      {fieldErrors.cardExpiry && (
+                        <div className="form-error-msg">{fieldErrors.cardExpiry}</div>
+                      )}
                     </div>
                     <div className="form-group" style={{ marginBottom: 0 }}>
                       <label htmlFor="stripe-card-cvc" className="form-label">
-                        CVC / Security Code
+                        CVC / Security Code *
                       </label>
                       <input
                         id="stripe-card-cvc"
                         type="text"
-                        className="form-input"
+                        className={`form-input ${fieldErrors.cardCvc ? 'input-error' : ''}`}
                         value={cardCvc}
-                        onChange={(e) => setCardCvc(e.target.value)}
+                        onChange={(e) => {
+                          setCardCvc(e.target.value);
+                          if (fieldErrors.cardCvc) setFieldErrors((p) => ({ ...p, cardCvc: '' }));
+                        }}
                       />
+                      {fieldErrors.cardCvc && (
+                        <div className="form-error-msg">{fieldErrors.cardCvc}</div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -599,16 +694,27 @@ function CheckoutFlowContent() {
               )}
 
               {submitError && (
-                <p
-                  style={{
-                    color: 'var(--color-coral-hover)',
-                    fontWeight: 700,
-                    marginTop: '1rem',
-                    fontSize: '0.88rem',
-                  }}
+                <div
+                  role="alert"
+                  className="validation-banner validation-banner-error"
+                  style={{ marginTop: '1rem', marginBottom: 0 }}
                 >
-                  {submitError}
-                </p>
+                  <span>{submitError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSubmitError('')}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'inherit',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      fontSize: '0.8rem',
+                    }}
+                  >
+                    Dismiss
+                  </button>
+                </div>
               )}
 
               <button

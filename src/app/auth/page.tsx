@@ -19,6 +19,10 @@ export default function AuthAndVerificationPage() {
     currentUser?.role || 'TRAVELER'
   );
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [googleFeedback, setGoogleFeedback] = useState<{
+    type: 'ok' | 'err';
+    msg: string;
+  } | null>(null);
 
   // Email OTP state
   const [emailTarget, setEmailTarget] = useState(
@@ -47,13 +51,29 @@ export default function AuthAndVerificationPage() {
     role: UserRole;
     phone?: string;
   }) => {
-    setGoogleLoading(true);
+    setGoogleFeedback(null);
     const payload = preset || {
-      email: googleEmail,
-      fullName: googleName,
+      email: googleEmail.trim(),
+      fullName: googleName.trim(),
       role: googleRole,
     };
 
+    if (!payload.fullName || payload.fullName.length < 2) {
+      setGoogleFeedback({
+        type: 'err',
+        msg: 'Validation Error: Please enter your full name (minimum 2 characters) for Google profile sign-in.',
+      });
+      return;
+    }
+    if (!payload.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
+      setGoogleFeedback({
+        type: 'err',
+        msg: 'Validation Error: Please enter a valid Google email address (e.g., your.name@gmail.com).',
+      });
+      return;
+    }
+
+    setGoogleLoading(true);
     try {
       const res = await fetch('/api/auth/google', {
         method: 'POST',
@@ -64,7 +84,21 @@ export default function AuthAndVerificationPage() {
       if (res.ok && data.user) {
         setCurrentUser(data.user);
         setEmailTarget(data.user.email);
+        setGoogleFeedback({
+          type: 'ok',
+          msg: `Authenticated via Google OAuth 2.0 as ${data.user.fullName} (${data.user.email}).`,
+        });
+      } else {
+        setGoogleFeedback({
+          type: 'err',
+          msg: data.error || 'Google authentication failed. Please check your details.',
+        });
       }
+    } catch {
+      setGoogleFeedback({
+        type: 'err',
+        msg: 'Network error while communicating with Google Identity endpoint.',
+      });
     } finally {
       setGoogleLoading(false);
     }
@@ -72,14 +106,23 @@ export default function AuthAndVerificationPage() {
 
   const handleSendEmailOtp = async () => {
     setEmailFeedback(null);
+    const cleanEmail = emailTarget.trim();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setEmailFeedback({
+        type: 'err',
+        msg: 'Validation Error: Please enter a valid email address before requesting a 6-digit OTP code.',
+      });
+      return;
+    }
+
     const res = await fetch('/api/auth/otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'SEND',
         channel: 'EMAIL',
-        email: emailTarget,
-        target: emailTarget,
+        email: cleanEmail,
+        target: cleanEmail,
       }),
     });
     const data = await res.json();
@@ -101,15 +144,33 @@ export default function AuthAndVerificationPage() {
   const handleVerifyEmailOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setEmailFeedback(null);
+    const cleanEmail = emailTarget.trim();
+    const cleanCode = emailOtpInput.trim();
+
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setEmailFeedback({
+        type: 'err',
+        msg: 'Validation Error: Please provide a valid email address to verify.',
+      });
+      return;
+    }
+    if (!/^\d{6}$/.test(cleanCode)) {
+      setEmailFeedback({
+        type: 'err',
+        msg: 'Validation Error: Email OTP code must be exactly 6 digits (e.g., 123456).',
+      });
+      return;
+    }
+
     const res = await fetch('/api/auth/otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'VERIFY',
         channel: 'EMAIL',
-        email: emailTarget,
-        target: emailTarget,
-        code: emailOtpInput,
+        email: cleanEmail,
+        target: cleanEmail,
+        code: cleanCode,
       }),
     });
     const data = await res.json();
@@ -118,7 +179,7 @@ export default function AuthAndVerificationPage() {
       setDispatchedEmailCode(null);
       setEmailFeedback({
         type: 'ok',
-        msg: `✓ Email ${data.user.email} cryptographically verified!`,
+        msg: `Email ${data.user.email} cryptographically verified!`,
       });
     } else {
       setEmailFeedback({
@@ -130,6 +191,15 @@ export default function AuthAndVerificationPage() {
 
   const handleSendPhoneOtp = async () => {
     setPhoneFeedback(null);
+    const numericDigits = phoneDigits.replace(/\D/g, '');
+    if (numericDigits.length < 7 || numericDigits.length > 14) {
+      setPhoneFeedback({
+        type: 'err',
+        msg: 'Validation Error: Please enter a valid mobile number (7 to 14 digits) before sending an SMS code.',
+      });
+      return;
+    }
+
     const fullPhone = `${dialCode} ${phoneDigits.trim()}`;
     const userEmail = currentUser?.email || emailTarget;
 
@@ -162,6 +232,24 @@ export default function AuthAndVerificationPage() {
   const handleVerifyPhoneOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setPhoneFeedback(null);
+    const numericDigits = phoneDigits.replace(/\D/g, '');
+    const cleanCode = phoneOtpInput.trim();
+
+    if (numericDigits.length < 7 || numericDigits.length > 14) {
+      setPhoneFeedback({
+        type: 'err',
+        msg: 'Validation Error: Please enter a valid mobile number (7 to 14 digits).',
+      });
+      return;
+    }
+    if (!/^\d{6}$/.test(cleanCode)) {
+      setPhoneFeedback({
+        type: 'err',
+        msg: 'Validation Error: SMS/WhatsApp verification code must be exactly 6 numeric digits.',
+      });
+      return;
+    }
+
     const fullPhone = `${dialCode} ${phoneDigits.trim()}`;
     const userEmail = currentUser?.email || emailTarget;
 
@@ -173,7 +261,7 @@ export default function AuthAndVerificationPage() {
         channel: 'PHONE',
         email: userEmail,
         target: fullPhone,
-        code: phoneOtpInput,
+        code: cleanCode,
       }),
     });
     const data = await res.json();
@@ -182,7 +270,7 @@ export default function AuthAndVerificationPage() {
       setDispatchedPhoneCode(null);
       setPhoneFeedback({
         type: 'ok',
-        msg: `✓ Mobile number ${data.user.phone} verified for SMS/WhatsApp departure alerts!`,
+        msg: `Mobile number ${data.user.phone} verified for SMS/WhatsApp departure alerts!`,
       });
     } else {
       setPhoneFeedback({
@@ -472,6 +560,21 @@ export default function AuthAndVerificationPage() {
                   onChange={(e) => setGoogleEmail(e.target.value)}
                 />
               </div>
+              {googleFeedback && (
+                <div
+                  style={{
+                    marginBottom: '0.85rem',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    color:
+                      googleFeedback.type === 'ok'
+                        ? 'var(--color-pine)'
+                        : 'var(--color-coral-hover)',
+                  }}
+                >
+                  {googleFeedback.msg}
+                </div>
+              )}
               <button
                 type="button"
                 id="google-oauth-btn"

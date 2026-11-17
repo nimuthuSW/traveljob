@@ -11,6 +11,7 @@ export default function BookingsPortalPage() {
   const { formatPrice } = usePreferences();
 
   const [lookupRef, setLookupRef] = useState('TJ-2026-84920');
+  const [lookupError, setLookupError] = useState('');
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -33,8 +34,23 @@ export default function BookingsPortalPage() {
 
   const handleLookupSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!lookupRef.trim()) return;
-    router.push(`/bookings/${encodeURIComponent(lookupRef.trim().toUpperCase())}`);
+    setLookupError('');
+    const cleanRef = lookupRef.trim().toUpperCase();
+    if (!cleanRef) {
+      setLookupError('Please enter your booking reference code (e.g., TJ-2026-84920).');
+      return;
+    }
+    if (!/^TJ-\d{4}-\d{4,6}$/.test(cleanRef)) {
+      setLookupError('Invalid format. Booking references must match TJ-YYYY-XXXXX (e.g., TJ-2026-84920).');
+      return;
+    }
+    if (!loading && bookings.length > 0 && !bookings.some((b) => b.bookingReference.toUpperCase() === cleanRef)) {
+      setLookupError(
+        `No reservation found matching "${cleanRef}". Try active reference TJ-2026-84920 or TJ-2026-91044.`
+      );
+      return;
+    }
+    router.push(`/bookings/${encodeURIComponent(cleanRef)}`);
   };
 
   return (
@@ -52,6 +68,7 @@ export default function BookingsPortalPage() {
         {/* LOOKUP BOX */}
         <form
           onSubmit={handleLookupSubmit}
+          noValidate
           style={{
             background: 'var(--bg-surface)',
             border: '1px solid var(--border-strong)',
@@ -60,7 +77,7 @@ export default function BookingsPortalPage() {
             marginBottom: '2.5rem',
             display: 'flex',
             gap: '1rem',
-            alignItems: 'flex-end',
+            alignItems: 'flex-start',
             flexWrap: 'wrap',
             boxShadow: 'var(--shadow-xs)',
           }}
@@ -72,14 +89,23 @@ export default function BookingsPortalPage() {
             <input
               id="booking-ref-input"
               type="text"
-              className="form-input"
+              className={`form-input ${lookupError ? 'input-error' : ''}`}
               placeholder="e.g., TJ-2026-84920"
               value={lookupRef}
-              onChange={(e) => setLookupRef(e.target.value)}
+              onChange={(e) => {
+                setLookupRef(e.target.value);
+                if (lookupError) setLookupError('');
+              }}
               style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}
             />
+            {lookupError && <div className="form-error-msg">{lookupError}</div>}
           </div>
-          <button type="submit" id="lookup-voucher-btn" className="btn btn-primary">
+          <button
+            type="submit"
+            id="lookup-voucher-btn"
+            className="btn btn-primary"
+            style={{ marginTop: '1.55rem' }}
+          >
             Open QR E-Voucher →
           </button>
         </form>

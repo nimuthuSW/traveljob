@@ -26,9 +26,14 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
   const [activePhoto, setActivePhoto] = useState(tour.heroImage);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [shortlistFeedback, setShortlistFeedback] = useState('');
 
   const selectedDeparture =
     tour.departures.find((d) => d.id === selectedDepartureId) || tour.departures[0];
+
+  const availableSeats = selectedDeparture
+    ? Math.max(0, selectedDeparture.totalCapacity - selectedDeparture.bookedSeats - selectedDeparture.heldSeats)
+    : 0;
 
   const adultUnitUsd = selectedDeparture?.priceUsdOverride ?? tour.basePriceUsd;
   const childUnitUsd = tour.childPriceUsd;
@@ -60,8 +65,44 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
     );
   };
 
+  const handleToggleWishlist = () => {
+    const willBeSaved = !saved;
+    toggleWishlist(tour.slug);
+    setShortlistFeedback(
+      willBeSaved
+        ? `Added "${tour.title}" to your saved shortlist.`
+        : `Removed "${tour.title}" from your saved shortlist.`
+    );
+  };
+
   const handleProceedToCheckout = async () => {
     setErrorMsg('');
+
+    if (!selectedDeparture) {
+      setErrorMsg('Validation Error: Please select a valid departure date.');
+      return;
+    }
+    if (adults < 1 || Number.isNaN(adults)) {
+      setErrorMsg('Validation Error: At least 1 adult traveler (age 12+) is required per reservation.');
+      return;
+    }
+    if (children < 0 || Number.isNaN(children)) {
+      setErrorMsg('Validation Error: Children count cannot be negative.');
+      return;
+    }
+    if (adults + children > availableSeats) {
+      setErrorMsg(
+        `Capacity Error: You selected ${adults + children} travelers, but only ${availableSeats} seats remain on the ${selectedDeparture.startDate} departure.`
+      );
+      return;
+    }
+    if (adults + children > tour.maxGroupSize) {
+      setErrorMsg(
+        `Group Size Error: Maximum group size for this expedition is ${tour.maxGroupSize} travelers.`
+      );
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const res = await fetch('/api/bookings/hold', {
@@ -117,6 +158,26 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
           <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{tour.title}</span>
         </nav>
 
+        {shortlistFeedback && (
+          <div role="status" className="validation-banner validation-banner-success">
+            <span>{shortlistFeedback}</span>
+            <button
+              type="button"
+              onClick={() => setShortlistFeedback('')}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'inherit',
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontSize: '0.8rem',
+              }}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {/* TOUR HEADER */}
         <div
           style={{
@@ -166,7 +227,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
               type="button"
               id="tour-detail-wishlist-btn"
               className="btn btn-outline btn-sm"
-              onClick={() => toggleWishlist(tour.slug)}
+              onClick={handleToggleWishlist}
             >
               <span style={{ color: saved ? 'var(--color-coral)' : 'inherit' }}>
                 {saved ? '♥ Saved in Shortlist' : '♡ Save to Shortlist'}
@@ -932,16 +993,13 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
             </div>
 
             {errorMsg && (
-              <p
-                style={{
-                  color: 'var(--color-coral-hover)',
-                  fontSize: '0.82rem',
-                  fontWeight: 600,
-                  marginBottom: '0.75rem',
-                }}
+              <div
+                role="alert"
+                className="validation-banner validation-banner-error"
+                style={{ marginBottom: '0.85rem', padding: '0.65rem 0.85rem', fontSize: '0.8rem' }}
               >
-                {errorMsg}
-              </p>
+                <span>{errorMsg}</span>
+              </div>
             )}
 
             <button

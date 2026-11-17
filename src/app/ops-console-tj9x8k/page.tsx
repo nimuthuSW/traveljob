@@ -36,18 +36,22 @@ export default function AdminBackOfficePage() {
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [users, setUsers] = useState<UserAccount[]>([]);
   const [catalogTours, setCatalogTours] = useState<Tour[]>(TOURS);
-  const [statusMessage, setStatusMessage] = useState('');
 
-  // Check-in scanner state
+  // Global status / validation banner
+  const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Check-in scanner state & validation
   const [scanInput, setScanInput] = useState('TJ-2026-84920');
+  const [scanInputError, setScanInputError] = useState('');
   const [scannedBooking, setScannedBooking] = useState<BookingRecord | null>(null);
 
-  // New tour form state
+  // New tour form state & field validation
   const [newTourTitle, setNewTourTitle] = useState('');
   const [newTourCountry, setNewTourCountry] = useState('Sri Lanka');
   const [newTourRegion, setNewTourRegion] = useState('Southern Coast');
   const [newTourDays, setNewTourDays] = useState(4);
   const [newTourPrice, setNewTourPrice] = useState(790);
+  const [tourErrors, setTourErrors] = useState<Record<string, string>>({});
 
   const fetchAdminData = useCallback(async () => {
     try {
@@ -77,6 +81,55 @@ export default function AdminBackOfficePage() {
     action: 'CHECK_IN' | 'SETTLE_BALANCE' | 'REFUND',
     bookingReference: string
   ) => {
+    setNotice(null);
+    const target = bookings.find((b) => b.bookingReference === bookingReference);
+    if (!target) {
+      setNotice({ type: 'err', text: `Validation error: Booking ${bookingReference} not found.` });
+      return;
+    }
+
+    if (action === 'CHECK_IN') {
+      if (target.status === 'CANCELLED_REFUNDED') {
+        setNotice({
+          type: 'err',
+          text: `Validation error: Cannot check in ${bookingReference} because it has been refunded.`,
+        });
+        return;
+      }
+      if (target.status === 'CHECKED_IN') {
+        setNotice({
+          type: 'err',
+          text: `Validation error: Booking ${bookingReference} is already checked in.`,
+        });
+        return;
+      }
+    }
+
+    if (action === 'SETTLE_BALANCE') {
+      if (target.status === 'CANCELLED_REFUNDED') {
+        setNotice({
+          type: 'err',
+          text: `Validation error: Cannot collect balance on a refunded booking (${bookingReference}).`,
+        });
+        return;
+      }
+      if (target.balanceDueUsd <= 0) {
+        setNotice({
+          type: 'err',
+          text: `Validation error: Booking ${bookingReference} has no pending balance due.`,
+        });
+        return;
+      }
+    }
+
+    if (action === 'REFUND' && target.status === 'CANCELLED_REFUNDED') {
+      setNotice({
+        type: 'err',
+        text: `Validation error: Booking ${bookingReference} has already been refunded.`,
+      });
+      return;
+    }
+
     const res = await fetch('/api/admin/overview', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -84,11 +137,30 @@ export default function AdminBackOfficePage() {
     });
     if (res.ok) {
       await fetchAdminData();
-      setStatusMessage(`Updated ${bookingReference} (${action}).`);
+      const labels = {
+        CHECK_IN: `Checked in passenger for booking ${bookingReference}.`,
+        SETTLE_BALANCE: `Collected remaining balance for booking ${bookingReference}.`,
+        REFUND: `Processed full refund for ${bookingReference} and released seats.`,
+      };
+      setNotice({ type: 'ok', text: labels[action] });
+    } else {
+      setNotice({ type: 'err', text: `Failed to execute ${action} for ${bookingReference}.` });
     }
   };
 
   const handleRoleUpdate = async (email: string, role: UserRole) => {
+    setNotice(null);
+    const targetUser = users.find((u) => u.email === email);
+    const superAdminCount = users.filter((u) => u.role === 'SUPER_ADMIN').length;
+
+    if (targetUser?.role === 'SUPER_ADMIN' && role !== 'SUPER_ADMIN' && superAdminCount <= 1) {
+      setNotice({
+        type: 'err',
+        text: 'Validation error: At least one SUPER_ADMIN account must remain active.',
+      });
+      return;
+    }
+
     const res = await fetch('/api/admin/overview', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -96,34 +168,91 @@ export default function AdminBackOfficePage() {
     });
     if (res.ok) {
       await fetchAdminData();
-      setStatusMessage(`Updated role for ${email} to ${role}.`);
+      setNotice({ type: 'ok', text: `Updated role for ${email} to ${role}.` });
+    } else {
+      setNotice({ type: 'err', text: `Could not update role for ${email}.` });
     }
   };
 
   const handleQrLookup = (e: React.FormEvent) => {
     e.preventDefault();
+    setScanInputError('');
+    setNotice(null);
+
     const code = scanInput.trim().toUpperCase();
+    if (!code) {
+      setScanInputError('Please enter a booking reference code.');
+      return;
+    }
+    if (!/^TJ-\d{4}-\d{4,6}$/.test(code)) {
+      setScanInputError('Invalid format. Use TJ-YYYY-XXXXX (for example: TJ-2026-84920).');
+      return;
+    }
+
     const found = bookings.find((b) => b.bookingReference === code) || null;
     setScannedBooking(found);
-    setStatusMessage(found ? `Loaded booking ${code}.` : `No booking found for ${code}.`);
+    if (!found) {
+      setScanInputError(`No booking found matching reference "${code}".`);
+    } else {
+      setNotice({ type: 'ok', text: `Verified booking reference ${code}.` });
+    }
   };
 
   const handleCreateNewTour = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTourTitle.trim()) return;
-    const slug = newTourTitle
+    setNotice(null);
+    const errors: Record<string, string> = {};
+
+    const cleanTitle = newTourTitle.trim();
+    const cleanCountry = newTourCountry.trim();
+    const cleanRegion = newTourRegion.trim();
+
+    if (!cleanTitle) {
+      errors.title = 'Tour title is required.';
+    } else if (cleanTitle.length < 6) {
+      errors.title = 'Tour title must be at least 6 characters.';
+    }
+
+    const slug = cleanTitle
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
 
+    if (slug && catalogTours.some((t) => t.slug === slug)) {
+      errors.title = 'A tour with this title already exists in the catalog.';
+    }
+
+    if (!cleanCountry || cleanCountry.length < 2) {
+      errors.country = 'Please enter a valid country name.';
+    }
+
+    if (!cleanRegion || cleanRegion.length < 3) {
+      errors.region = 'Please enter a valid region (at least 3 characters).';
+    }
+
+    if (!Number.isFinite(newTourDays) || newTourDays < 1 || newTourDays > 30) {
+      errors.days = 'Duration must be between 1 and 30 days.';
+    }
+
+    if (!Number.isFinite(newTourPrice) || newTourPrice < 25 || newTourPrice > 25000) {
+      errors.price = 'Price must be between $25 and $25,000 USD.';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setTourErrors(errors);
+      setNotice({ type: 'err', text: 'Please fix the highlighted validation errors before publishing.' });
+      return;
+    }
+
+    setTourErrors({});
     const created: Tour = {
       ...TOURS[0],
       id: `tour-custom-${Date.now()}`,
       slug,
-      title: newTourTitle,
-      subtitle: `${newTourDays}-Day small-group tour in ${newTourRegion}, ${newTourCountry}.`,
-      country: newTourCountry,
-      region: newTourRegion,
+      title: cleanTitle,
+      subtitle: `${newTourDays}-Day small-group tour in ${cleanRegion}, ${cleanCountry}.`,
+      country: cleanCountry,
+      region: cleanRegion,
       durationDays: newTourDays,
       durationLabel: `${newTourDays} Days`,
       basePriceUsd: newTourPrice,
@@ -131,10 +260,14 @@ export default function AdminBackOfficePage() {
     };
     setCatalogTours((prev) => [created, ...prev]);
     setNewTourTitle('');
-    setStatusMessage(`Added tour "${created.title}".`);
+    setNotice({ type: 'ok', text: `Published new tour "${created.title}" to catalog.` });
   };
 
   const handleExportManifestCsv = () => {
+    if (bookings.length === 0) {
+      setNotice({ type: 'err', text: 'Validation error: No bookings available to export.' });
+      return;
+    }
     const headers = [
       'Reference',
       'Status',
@@ -173,6 +306,7 @@ export default function AdminBackOfficePage() {
     a.download = `traveljob-bookings.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    setNotice({ type: 'ok', text: `Exported ${bookings.length} bookings to traveljob-bookings.csv.` });
   };
 
   const cellStyle: React.CSSProperties = {
@@ -232,7 +366,10 @@ export default function AdminBackOfficePage() {
               role="tab"
               aria-selected={activeTab === item.id}
               className={`admin-sidebar-btn ${activeTab === item.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(item.id)}
+              onClick={() => {
+                setActiveTab(item.id);
+                setNotice(null);
+              }}
             >
               <span>{item.label}</span>
               {item.count !== null && <span className="admin-sidebar-badge">{item.count}</span>}
@@ -271,7 +408,7 @@ export default function AdminBackOfficePage() {
             onClick={() => {
               if (typeof window !== 'undefined' && navigator.clipboard) {
                 navigator.clipboard.writeText(`${window.location.origin}/ops-console-tj9x8k`);
-                setStatusMessage('Copied secret URL to clipboard.');
+                setNotice({ type: 'ok', text: 'Copied secret admin URL to clipboard.' });
               }
             }}
           >
@@ -301,7 +438,14 @@ export default function AdminBackOfficePage() {
           <h1 style={{ fontSize: '1.25rem', fontWeight: 800 }}>{TAB_TITLES[activeTab]}</h1>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <button type="button" className="btn btn-outline btn-sm" onClick={fetchAdminData}>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => {
+                fetchAdminData();
+                setNotice({ type: 'ok', text: 'Refreshed live admin data.' });
+              }}
+            >
               Refresh
             </button>
             <button
@@ -316,27 +460,26 @@ export default function AdminBackOfficePage() {
         </header>
 
         <div className="admin-desktop-canvas">
-          {statusMessage && (
+          {notice && (
             <div
-              style={{
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border-strong)',
-                padding: '0.65rem 1rem',
-                borderRadius: 'var(--radius-sm)',
-                fontSize: '0.82rem',
-                marginBottom: '1.25rem',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
+              role="alert"
+              className={`validation-banner ${
+                notice.type === 'ok' ? 'validation-banner-success' : 'validation-banner-error'
+              }`}
             >
-              <span>{statusMessage}</span>
+              <span>{notice.text}</span>
               <button
                 type="button"
-                onClick={() => setStatusMessage('')}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700 }}
+                onClick={() => setNotice(null)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontWeight: 700,
+                  color: 'inherit',
+                }}
               >
-                Close
+                Dismiss
               </button>
             </div>
           )}
@@ -640,18 +783,24 @@ export default function AdminBackOfficePage() {
                     <h2 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.75rem' }}>
                       Verify E-Voucher Reference
                     </h2>
-                    <form onSubmit={handleQrLookup} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-                      <input
-                        type="text"
-                        className="form-input"
-                        value={scanInput}
-                        onChange={(e) => setScanInput(e.target.value)}
-                        placeholder="e.g. TJ-2026-84920"
-                        style={{ fontFamily: 'var(--font-mono)' }}
-                      />
-                      <button type="submit" className="btn btn-ocean btn-sm">
-                        Lookup
-                      </button>
+                    <form onSubmit={handleQrLookup} noValidate style={{ marginBottom: '1rem' }}>
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <input
+                          type="text"
+                          className={`form-input ${scanInputError ? 'input-error' : ''}`}
+                          value={scanInput}
+                          onChange={(e) => {
+                            setScanInput(e.target.value);
+                            if (scanInputError) setScanInputError('');
+                          }}
+                          placeholder="e.g. TJ-2026-84920"
+                          style={{ fontFamily: 'var(--font-mono)' }}
+                        />
+                        <button type="submit" className="btn btn-ocean btn-sm">
+                          Lookup
+                        </button>
+                      </div>
+                      {scanInputError && <div className="form-error-msg">{scanInputError}</div>}
                     </form>
 
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -663,6 +812,7 @@ export default function AdminBackOfficePage() {
                           style={{ fontFamily: 'var(--font-mono)', fontSize: '0.76rem' }}
                           onClick={() => {
                             setScanInput(b.bookingReference);
+                            setScanInputError('');
                             setScannedBooking(b);
                           }}
                         >
@@ -707,7 +857,8 @@ export default function AdminBackOfficePage() {
                         </p>
                       </div>
 
-                      {scannedBooking.status !== 'CHECKED_IN' && scannedBooking.status !== 'CANCELLED_REFUNDED' ? (
+                      {scannedBooking.status !== 'CHECKED_IN' &&
+                      scannedBooking.status !== 'CANCELLED_REFUNDED' ? (
                         <button
                           type="button"
                           className="btn btn-primary btn-sm"
@@ -764,7 +915,9 @@ export default function AdminBackOfficePage() {
                       <tbody>
                         {catalogTours.map((t) => {
                           const dep = t.departures[0];
-                          const pct = dep ? Math.round((dep.bookedSeats / dep.totalCapacity) * 100) : 0;
+                          const pct = dep
+                            ? Math.round((dep.bookedSeats / dep.totalCapacity) * 100)
+                            : 0;
                           return (
                             <tr key={t.id}>
                               <td style={{ ...cellStyle, fontWeight: 600 }}>
@@ -804,56 +957,79 @@ export default function AdminBackOfficePage() {
                     <h2 style={{ fontSize: '0.98rem', fontWeight: 700, marginBottom: '1rem' }}>
                       Add New Tour
                     </h2>
-                    <form onSubmit={handleCreateNewTour}>
+                    <form onSubmit={handleCreateNewTour} noValidate>
                       <div className="form-group">
-                        <label className="form-label">Title</label>
+                        <label className="form-label">Title *</label>
                         <input
                           type="text"
-                          className="form-input"
+                          className={`form-input ${tourErrors.title ? 'input-error' : ''}`}
                           value={newTourTitle}
-                          onChange={(e) => setNewTourTitle(e.target.value)}
+                          onChange={(e) => {
+                            setNewTourTitle(e.target.value);
+                            if (tourErrors.title) setTourErrors((p) => ({ ...p, title: '' }));
+                          }}
                           placeholder="e.g. Yala Safari & Galle Fort"
-                          required
                         />
+                        {tourErrors.title && <div className="form-error-msg">{tourErrors.title}</div>}
                       </div>
                       <div className="form-group">
-                        <label className="form-label">Country</label>
+                        <label className="form-label">Country *</label>
                         <input
                           type="text"
-                          className="form-input"
+                          className={`form-input ${tourErrors.country ? 'input-error' : ''}`}
                           value={newTourCountry}
-                          onChange={(e) => setNewTourCountry(e.target.value)}
+                          onChange={(e) => {
+                            setNewTourCountry(e.target.value);
+                            if (tourErrors.country) setTourErrors((p) => ({ ...p, country: '' }));
+                          }}
                         />
+                        {tourErrors.country && (
+                          <div className="form-error-msg">{tourErrors.country}</div>
+                        )}
                       </div>
                       <div className="form-group">
-                        <label className="form-label">Region</label>
+                        <label className="form-label">Region *</label>
                         <input
                           type="text"
-                          className="form-input"
+                          className={`form-input ${tourErrors.region ? 'input-error' : ''}`}
                           value={newTourRegion}
-                          onChange={(e) => setNewTourRegion(e.target.value)}
+                          onChange={(e) => {
+                            setNewTourRegion(e.target.value);
+                            if (tourErrors.region) setTourErrors((p) => ({ ...p, region: '' }));
+                          }}
                         />
+                        {tourErrors.region && (
+                          <div className="form-error-msg">{tourErrors.region}</div>
+                        )}
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                         <div className="form-group">
-                          <label className="form-label">Days</label>
+                          <label className="form-label">Days (1–30) *</label>
                           <input
                             type="number"
-                            min={1}
-                            className="form-input"
+                            className={`form-input ${tourErrors.days ? 'input-error' : ''}`}
                             value={newTourDays}
-                            onChange={(e) => setNewTourDays(Number(e.target.value))}
+                            onChange={(e) => {
+                              setNewTourDays(Number(e.target.value));
+                              if (tourErrors.days) setTourErrors((p) => ({ ...p, days: '' }));
+                            }}
                           />
+                          {tourErrors.days && <div className="form-error-msg">{tourErrors.days}</div>}
                         </div>
                         <div className="form-group">
-                          <label className="form-label">Price (USD)</label>
+                          <label className="form-label">Price (USD) *</label>
                           <input
                             type="number"
-                            min={50}
-                            className="form-input"
+                            className={`form-input ${tourErrors.price ? 'input-error' : ''}`}
                             value={newTourPrice}
-                            onChange={(e) => setNewTourPrice(Number(e.target.value))}
+                            onChange={(e) => {
+                              setNewTourPrice(Number(e.target.value));
+                              if (tourErrors.price) setTourErrors((p) => ({ ...p, price: '' }));
+                            }}
                           />
+                          {tourErrors.price && (
+                            <div className="form-error-msg">{tourErrors.price}</div>
+                          )}
                         </div>
                       </div>
                       <button type="submit" className="btn btn-ocean btn-sm" style={{ width: '100%' }}>

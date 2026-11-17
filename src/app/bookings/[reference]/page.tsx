@@ -16,6 +16,10 @@ export default function BookingVoucherPage({
   const [booking, setBooking] = useState<BookingRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
+  const [actionNotice, setActionNotice] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     async function loadBooking() {
@@ -62,20 +66,46 @@ export default function BookingVoucherPage({
     a.download = `${booking.bookingReference}-itinerary.ics`;
     a.click();
     URL.revokeObjectURL(url);
+    setActionNotice({
+      type: 'ok',
+      text: `Calendar file (${booking.bookingReference}-itinerary.ics) downloaded for ${booking.startDate}.`,
+    });
   };
 
   const handleCancelBooking = async () => {
     if (!booking) return;
+    if (booking.status === 'CANCELLED_REFUNDED') {
+      setActionNotice({
+        type: 'err',
+        text: `Booking ${booking.bookingReference} has already been cancelled and refunded.`,
+      });
+      return;
+    }
     setCancelling(true);
+    setActionNotice(null);
     try {
       const res = await fetch(
         `/api/bookings/confirm?ref=${encodeURIComponent(booking.bookingReference)}`,
         { method: 'DELETE' }
       );
-      if (res.ok) {
-        const data = await res.json();
+      const data = await res.json();
+      if (res.ok && data.booking) {
         setBooking(data.booking);
+        setActionNotice({
+          type: 'ok',
+          text: `Cancellation confirmed: 100% refund of ${formatPrice(data.booking.amountPaidUsd)} has been initiated to your ${data.booking.paymentGateway} payment method.`,
+        });
+      } else {
+        setActionNotice({
+          type: 'err',
+          text: data.error || 'Could not process cancellation request.',
+        });
       }
+    } catch {
+      setActionNotice({
+        type: 'err',
+        text: 'Network error while processing refund cancellation.',
+      });
     } finally {
       setCancelling(false);
     }
@@ -109,6 +139,31 @@ export default function BookingVoucherPage({
   return (
     <div className="section">
       <div className="container" style={{ maxWidth: '940px' }}>
+        {actionNotice && (
+          <div
+            role="status"
+            className={`validation-banner ${
+              actionNotice.type === 'ok' ? 'validation-banner-success' : 'validation-banner-error'
+            }`}
+          >
+            <span>{actionNotice.text}</span>
+            <button
+              type="button"
+              onClick={() => setActionNotice(null)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'inherit',
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontSize: '0.8rem',
+              }}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         <div
           style={{
             display: 'flex',
