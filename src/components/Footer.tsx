@@ -78,65 +78,58 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="footer-heading">Curated Expeditions</h3>
+            <h3 className="footer-heading">Explore Services</h3>
             <ul className="footer-links">
               <li>
-                <Link href="/tours/ceylon-highlands-sigiriya-nine-arch-expedition">
-                  Ceylon Highlands &amp; Nine Arch (7D)
-                </Link>
+                <Link href="/tours">Tours &amp; Holiday Packages</Link>
               </li>
               <li>
-                <Link href="/tours/kyoto-hidden-temples-gion-night-foodie-walk">
-                  Kyoto Hidden Zen &amp; Gion Tasting
-                </Link>
+                <Link href="/hotels">Hotels &amp; Luxury Resorts</Link>
               </li>
               <li>
-                <Link href="/tours/amalfi-coast-path-of-gods-positano-wooden-yacht-escape">
-                  Amalfi Cliff Trek &amp; Wooden Yacht
-                </Link>
+                <Link href="/vehicles">Vehicles (Land, Water &amp; Air)</Link>
               </li>
               <li>
-                <Link href="/tours/patagonia-fitz-roy-perito-moreno-glacier-trek">
-                  Patagonia Fitz Roy &amp; Glaciers
-                </Link>
+                <Link href="/spaces">Spaces &amp; Local Experiences</Link>
               </li>
               <li>
-                <Link href="/tours/iceland-northern-lights-crystal-ice-caves-expedition">
-                  Iceland Aurora &amp; Crystal Ice Caves
-                </Link>
+                <Link href="/events">Events &amp; Cultural Festivals</Link>
               </li>
             </ul>
           </div>
 
           <div>
-            <h3 className="footer-heading">Destination Hubs</h3>
+            <h3 className="footer-heading">Discovery &amp; Media</h3>
             <ul className="footer-links">
               <li>
-                <Link href="/destinations/sri-lanka-highlands">Sri Lanka Tea Highlands</Link>
+                <Link href="/destinations">Popular Destinations</Link>
               </li>
               <li>
-                <Link href="/destinations/kyoto-kansai-japan">Kyoto &amp; Imperial Kansai</Link>
+                <Link href="/gallery">Travel Photo Gallery</Link>
               </li>
               <li>
-                <Link href="/destinations/amalfi-coast-italy">Amalfi Coast &amp; Sorrento</Link>
+                <Link href="/blogs">Blogs &amp; Field Blueprints</Link>
               </li>
               <li>
-                <Link href="/destinations/patagonia-glaciers">Southern Patagonia</Link>
+                <Link href="/tours/sri-lanka/tour-package-14">Sri Lanka 10 Days Dream Route</Link>
               </li>
               <li>
-                <Link href="/blog">The Compass Travel Journal</Link>
+                <Link href="/destinations/sri-lanka-highlands">Sri Lanka Tea Highlands Guide</Link>
               </li>
             </ul>
           </div>
 
           <div>
-            <h3 className="footer-heading">Traveler Care &amp; SEO Feeds</h3>
+            <h3 className="footer-heading">Traveler Care &amp; Support</h3>
             <ul className="footer-links">
               <li>
                 <Link href="/bookings">Manage Booking / E-Voucher Lookup</Link>
               </li>
               <li>
                 <Link href="/bookings/TJ-2026-84920">Sample Verified E-Voucher (TJ-2026-84920)</Link>
+              </li>
+              <li>
+                <Link href="/auth">Register / Login (Google &amp; OTP)</Link>
               </li>
               <li>
                 <a href="/api/feeds/google-things-to-do" target="_blank" rel="noreferrer">

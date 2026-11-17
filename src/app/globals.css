@@ -1366,5 +1366,214 @@ h1, h2, h3, h4 {
   .footer-grid {
     grid-template-columns: 1fr;
   }
+  .aura-listing-layout {
+    grid-template-columns: 1fr !important;
+  }
+  .aura-list-card {
+    grid-template-columns: 1fr !important;
+  }
 }
+
+/* ==========================================================================
+   Aura X Tours Style Catalog Listing Layout (Filters & Views Sidebar + Grid/List)
+   ========================================================================== */
+
+.aura-page-banner {
+  background: linear-gradient(125deg, #061621 0%, #0b4f6c 65%, #136f8a 100%);
+  color: #ffffff;
+  padding: 2.35rem 0 2.1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.aura-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 0.4rem;
+}
+
+.aura-breadcrumb a {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.aura-breadcrumb a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.aura-listing-layout {
+  display: grid;
+  grid-template-columns: 295px minmax(0, 1fr);
+  gap: 1.85rem;
+  align-items: start;
+}
+
+.aura-filter-sidebar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  padding: 1.35rem;
+  position: sticky;
+  top: 5.5rem;
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.aura-filter-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.aura-filter-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.aura-reset-btn {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-coral);
+  background: rgba(255, 107, 74, 0.1);
+  border: 1px solid rgba(255, 107, 74, 0.25);
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.aura-reset-btn:hover {
+  background: var(--color-coral);
+  color: #ffffff;
+}
+
+.aura-filter-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.aura-filter-section:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.aura-filter-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.aura-view-toggle-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+}
+
+.aura-view-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.aura-view-btn.active {
+  background: var(--color-ocean);
+  border-color: var(--color-ocean);
+  color: #ffffff;
+}
+
+.aura-checkbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.aura-checkbox-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0.2rem 0;
+}
+
+.aura-checkbox-item input[type='checkbox'],
+.aura-checkbox-item input[type='radio'] {
+  accent-color: var(--color-ocean);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.aura-list-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.aura-list-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.aura-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-top: 2.25rem;
+}
+
+.aura-page-btn {
+  min-width: 38px;
+  height: 38px;
+  padding: 0 0.65rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.aura-page-btn.active,
+.aura-page-btn:hover {
+  background: var(--color-ocean);
+  border-color: var(--color-ocean);
+  color: #ffffff;
+}
+
 

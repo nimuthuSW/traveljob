@@ -48,9 +48,13 @@ export default function AdminBackOfficePage() {
   // New tour form state & field validation
   const [newTourTitle, setNewTourTitle] = useState('');
   const [newTourCountry, setNewTourCountry] = useState('Sri Lanka');
-  const [newTourRegion, setNewTourRegion] = useState('Southern Coast');
-  const [newTourDays, setNewTourDays] = useState(4);
-  const [newTourPrice, setNewTourPrice] = useState(790);
+  const [newTourRegion, setNewTourRegion] = useState('Sigiriya, Kandy, Nuwara Eliya, Bentota');
+  const [newTourPackageStyle, setNewTourPackageStyle] = useState<
+    'Tailor Made' | 'Small Group' | 'Private Chauffeur'
+  >('Tailor Made');
+  const [newTourSuitableFor, setNewTourSuitableFor] = useState('Family, Couple & Friends');
+  const [newTourDays, setNewTourDays] = useState(10);
+  const [newTourPrice, setNewTourPrice] = useState(1500);
   const [tourErrors, setTourErrors] = useState<Record<string, string>>({});
 
   const fetchAdminData = useCallback(async () => {
@@ -206,6 +210,7 @@ export default function AdminBackOfficePage() {
     const cleanTitle = newTourTitle.trim();
     const cleanCountry = newTourCountry.trim();
     const cleanRegion = newTourRegion.trim();
+    const cleanSuitable = newTourSuitableFor.trim();
 
     if (!cleanTitle) {
       errors.title = 'Tour title is required.';
@@ -227,7 +232,11 @@ export default function AdminBackOfficePage() {
     }
 
     if (!cleanRegion || cleanRegion.length < 3) {
-      errors.region = 'Please enter a valid region (at least 3 characters).';
+      errors.region = 'Please enter at least one city or region (minimum 3 characters).';
+    }
+
+    if (!cleanSuitable || cleanSuitable.length < 3) {
+      errors.suitableFor = 'Please specify who this tour is suitable for (e.g., Family, Couple & Friends).';
     }
 
     if (!Number.isFinite(newTourDays) || newTourDays < 1 || newTourDays > 30) {
@@ -244,23 +253,35 @@ export default function AdminBackOfficePage() {
       return;
     }
 
+    const parsedCities = cleanRegion
+      .split(',')
+      .map((c) => c.trim())
+      .filter(Boolean);
+
     setTourErrors({});
+    const nights = Math.max(0, newTourDays - 1);
     const created: Tour = {
       ...TOURS[0],
       id: `tour-custom-${Date.now()}`,
       slug,
       title: cleanTitle,
-      subtitle: `${newTourDays}-Day small-group tour in ${cleanRegion}, ${cleanCountry}.`,
+      subtitle: `${newTourDays} Days ${nights > 0 ? `${nights} Nights` : ''} ${newTourPackageStyle} package across ${parsedCities.join(', ')}.`,
       country: cleanCountry,
-      region: cleanRegion,
+      region: parsedCities.join(' • '),
+      packageStyle: newTourPackageStyle,
+      suitableFor: cleanSuitable,
+      citiesVisited: parsedCities.length > 0 ? parsedCities : [cleanRegion],
       durationDays: newTourDays,
-      durationLabel: `${newTourDays} Days`,
+      durationLabel: nights > 0 ? `${newTourDays} Days ${nights} Nights` : `${newTourDays} Day`,
       basePriceUsd: newTourPrice,
-      featuredBadge: 'New',
+      featuredBadge: `Verified • ${newTourPackageStyle}`,
     };
     setCatalogTours((prev) => [created, ...prev]);
     setNewTourTitle('');
-    setNotice({ type: 'ok', text: `Published new tour "${created.title}" to catalog.` });
+    setNotice({
+      type: 'ok',
+      text: `Published new ${newTourPackageStyle} package "${created.title}" (${created.citiesVisited?.length || 1} cities) to catalog.`,
+    });
   };
 
   const handleExportManifestCsv = () => {
@@ -889,7 +910,7 @@ export default function AdminBackOfficePage() {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: '1fr 340px',
+                    gridTemplateColumns: '1fr 360px',
                     gap: '1.5rem',
                     alignItems: 'start',
                   }}
@@ -905,11 +926,11 @@ export default function AdminBackOfficePage() {
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <thead>
                         <tr>
-                          <th style={thStyle}>Tour Title</th>
-                          <th style={thStyle}>Country</th>
+                          <th style={thStyle}>Tour Package</th>
+                          <th style={thStyle}>Type &amp; Cities</th>
                           <th style={thStyle}>Duration</th>
-                          <th style={thStyle}>Base Price</th>
-                          <th style={thStyle}>Next Departure Capacity</th>
+                          <th style={thStyle}>Starting Price</th>
+                          <th style={thStyle}>Capacity</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -918,14 +939,33 @@ export default function AdminBackOfficePage() {
                           const pct = dep
                             ? Math.round((dep.bookedSeats / dep.totalCapacity) * 100)
                             : 0;
+                          const citiesCount =
+                            t.citiesVisited?.length || t.itinerary.length;
+                          const countrySlug = t.country
+                            .toLowerCase()
+                            .replace(/[^a-z0-9]+/g, '-');
+                          const href =
+                            t.slug === 'tour-package-14'
+                              ? `/tours/${countrySlug}/${t.slug}`
+                              : `/tours/${t.slug}`;
                           return (
                             <tr key={t.id}>
                               <td style={{ ...cellStyle, fontWeight: 600 }}>
-                                <Link href={`/tours/${t.slug}`} style={{ color: 'var(--color-ocean)' }}>
+                                <Link href={href} style={{ color: 'var(--color-ocean)' }}>
                                   {t.title}
                                 </Link>
+                                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 400 }}>
+                                  {t.country} • Suitable for: {t.suitableFor || 'Family, Couple & Friends'}
+                                </div>
                               </td>
-                              <td style={cellStyle}>{t.country}</td>
+                              <td style={cellStyle}>
+                                <div style={{ fontWeight: 600, fontSize: '0.8rem' }}>
+                                  {t.packageStyle || 'Tailor Made'}
+                                </div>
+                                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                                  {citiesCount} Cities
+                                </div>
+                              </td>
                               <td style={cellStyle}>{t.durationLabel}</td>
                               <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
                                 {formatPrice(t.basePriceUsd)}
@@ -933,7 +973,7 @@ export default function AdminBackOfficePage() {
                               <td style={cellStyle}>
                                 {dep ? (
                                   <div style={{ fontSize: '0.78rem', fontFamily: 'var(--font-mono)' }}>
-                                    {dep.bookedSeats}/{dep.totalCapacity} seats ({pct}%)
+                                    {dep.bookedSeats}/{dep.totalCapacity} ({pct}%)
                                   </div>
                                 ) : (
                                   'N/A'
@@ -955,11 +995,11 @@ export default function AdminBackOfficePage() {
                     }}
                   >
                     <h2 style={{ fontSize: '0.98rem', fontWeight: 700, marginBottom: '1rem' }}>
-                      Add New Tour
+                      Add New Tour Package
                     </h2>
                     <form onSubmit={handleCreateNewTour} noValidate>
                       <div className="form-group">
-                        <label className="form-label">Title *</label>
+                        <label className="form-label">Package Title *</label>
                         <input
                           type="text"
                           className={`form-input ${tourErrors.title ? 'input-error' : ''}`}
@@ -968,27 +1008,69 @@ export default function AdminBackOfficePage() {
                             setNewTourTitle(e.target.value);
                             if (tourErrors.title) setTourErrors((p) => ({ ...p, title: '' }));
                           }}
-                          placeholder="e.g. Yala Safari & Galle Fort"
+                          placeholder="e.g. Sri Lanka 8 Days - Rhythms of Ceylon"
                         />
                         {tourErrors.title && <div className="form-error-msg">{tourErrors.title}</div>}
                       </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div className="form-group">
+                          <label className="form-label">Country *</label>
+                          <input
+                            type="text"
+                            className={`form-input ${tourErrors.country ? 'input-error' : ''}`}
+                            value={newTourCountry}
+                            onChange={(e) => {
+                              setNewTourCountry(e.target.value);
+                              if (tourErrors.country) setTourErrors((p) => ({ ...p, country: '' }));
+                            }}
+                          />
+                          {tourErrors.country && (
+                            <div className="form-error-msg">{tourErrors.country}</div>
+                          )}
+                        </div>
+
+                        <div className="form-group">
+                          <label className="form-label">Type of Tour</label>
+                          <select
+                            className="form-select"
+                            value={newTourPackageStyle}
+                            onChange={(e) =>
+                              setNewTourPackageStyle(
+                                e.target.value as
+                                  | 'Tailor Made'
+                                  | 'Small Group'
+                                  | 'Private Chauffeur'
+                              )
+                            }
+                          >
+                            <option value="Tailor Made">Tailor Made</option>
+                            <option value="Small Group">Small Group</option>
+                            <option value="Private Chauffeur">Private Chauffeur</option>
+                          </select>
+                        </div>
+                      </div>
+
                       <div className="form-group">
-                        <label className="form-label">Country *</label>
+                        <label className="form-label">Suitable For *</label>
                         <input
                           type="text"
-                          className={`form-input ${tourErrors.country ? 'input-error' : ''}`}
-                          value={newTourCountry}
+                          className={`form-input ${tourErrors.suitableFor ? 'input-error' : ''}`}
+                          value={newTourSuitableFor}
                           onChange={(e) => {
-                            setNewTourCountry(e.target.value);
-                            if (tourErrors.country) setTourErrors((p) => ({ ...p, country: '' }));
+                            setNewTourSuitableFor(e.target.value);
+                            if (tourErrors.suitableFor)
+                              setTourErrors((p) => ({ ...p, suitableFor: '' }));
                           }}
+                          placeholder="Family, Couple & Friends"
                         />
-                        {tourErrors.country && (
-                          <div className="form-error-msg">{tourErrors.country}</div>
+                        {tourErrors.suitableFor && (
+                          <div className="form-error-msg">{tourErrors.suitableFor}</div>
                         )}
                       </div>
+
                       <div className="form-group">
-                        <label className="form-label">Region *</label>
+                        <label className="form-label">Cities Visited (Comma-Separated) *</label>
                         <input
                           type="text"
                           className={`form-input ${tourErrors.region ? 'input-error' : ''}`}
@@ -997,11 +1079,13 @@ export default function AdminBackOfficePage() {
                             setNewTourRegion(e.target.value);
                             if (tourErrors.region) setTourErrors((p) => ({ ...p, region: '' }));
                           }}
+                          placeholder="Negombo, Sigiriya, Kandy, Nuwara Eliya, Bentota"
                         />
                         {tourErrors.region && (
                           <div className="form-error-msg">{tourErrors.region}</div>
                         )}
                       </div>
+
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                         <div className="form-group">
                           <label className="form-label">Days (1–30) *</label>
@@ -1017,7 +1101,7 @@ export default function AdminBackOfficePage() {
                           {tourErrors.days && <div className="form-error-msg">{tourErrors.days}</div>}
                         </div>
                         <div className="form-group">
-                          <label className="form-label">Price (USD) *</label>
+                          <label className="form-label">Starting At (USD) *</label>
                           <input
                             type="number"
                             className={`form-input ${tourErrors.price ? 'input-error' : ''}`}
@@ -1033,7 +1117,7 @@ export default function AdminBackOfficePage() {
                         </div>
                       </div>
                       <button type="submit" className="btn btn-ocean btn-sm" style={{ width: '100%' }}>
-                        Publish Tour
+                        Publish Tour Package
                       </button>
                     </form>
                   </div>

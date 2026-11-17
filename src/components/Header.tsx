@@ -50,14 +50,65 @@ export function Header() {
           </Link>
 
           <nav aria-label="Primary Navigation">
-            <ul className="nav-links">
+            <ul className="nav-links" style={{ gap: '0.2rem', flexWrap: 'wrap' }}>
+              <li>
+                <Link
+                  href="/"
+                  id="nav-link-home"
+                  className={`nav-link ${pathname === '/' ? 'active' : ''}`}
+                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                >
+                  Home
+                </Link>
+              </li>
               <li>
                 <Link
                   href="/tours"
                   id="nav-link-tours"
                   className={`nav-link ${pathname.startsWith('/tours') ? 'active' : ''}`}
+                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
                 >
-                  Curated Tours
+                  Tours
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/hotels"
+                  id="nav-link-hotels"
+                  className={`nav-link ${pathname.startsWith('/hotels') ? 'active' : ''}`}
+                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                >
+                  Hotels
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/vehicles"
+                  id="nav-link-vehicles"
+                  className={`nav-link ${pathname.startsWith('/vehicles') ? 'active' : ''}`}
+                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                >
+                  Vehicles
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/spaces"
+                  id="nav-link-spaces"
+                  className={`nav-link ${pathname.startsWith('/spaces') ? 'active' : ''}`}
+                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                >
+                  Spaces
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/events"
+                  id="nav-link-events"
+                  className={`nav-link ${pathname.startsWith('/events') ? 'active' : ''}`}
+                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                >
+                  Events
                 </Link>
               </li>
               <li>
@@ -65,17 +116,29 @@ export function Header() {
                   href="/destinations"
                   id="nav-link-destinations"
                   className={`nav-link ${pathname.startsWith('/destinations') ? 'active' : ''}`}
+                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
                 >
-                  Destination Guides
+                  Destinations
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/blog"
-                  id="nav-link-blog"
-                  className={`nav-link ${pathname.startsWith('/blog') ? 'active' : ''}`}
+                  href="/gallery"
+                  id="nav-link-gallery"
+                  className={`nav-link ${pathname.startsWith('/gallery') ? 'active' : ''}`}
+                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
                 >
-                  Compass Journal
+                  Gallery
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/blogs"
+                  id="nav-link-blogs"
+                  className={`nav-link ${pathname.startsWith('/blog') ? 'active' : ''}`}
+                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                >
+                  Blogs
                 </Link>
               </li>
               <li>
@@ -83,8 +146,9 @@ export function Header() {
                   href="/bookings"
                   id="nav-link-bookings"
                   className={`nav-link ${pathname.startsWith('/bookings') ? 'active' : ''}`}
+                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
                 >
-                  My Bookings
+                  Bookings
                 </Link>
               </li>
             </ul>

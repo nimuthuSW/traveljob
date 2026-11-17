@@ -23,14 +23,21 @@ export function formatMoney(amountUsd: number, currency: CurrencyCode = 'USD'): 
 
 export interface ItineraryDay {
   day: number;
+  dayLabel?: string; // e.g., 'Day 01', 'Day 07 & 08'
+  cityName?: string; // e.g., 'Negombo', 'Anuradhapura', 'Sigiriya'
+  dayImage?: string;
   title: string;
   location: string;
   coordinates: { lat: number; lng: number };
   elevationMeters: number;
   distanceKm?: number;
   summary: string;
+  activities?: string[]; // Detailed bullet points for 'Day XX Activities'
   meals: ('Breakfast' | 'Lunch' | 'Dinner')[];
-  accommodation?: string;
+  mealPlan?: string; // e.g., 'Half Board', 'Breakfast & Dinner'
+  accommodation?: string; // e.g., 'Regal Reseau (4★ Hotel)'
+  travelTime?: string; // e.g., 'Negombo to Anuradhapura - 4 Hours'
+  transportMode?: string; // e.g., 'Private Car (Air Conditioned)'
   highlights: string[];
 }
 
@@ -82,6 +89,13 @@ export interface Tour {
   country: string;
   region: string;
   tourType: 'MULTI_DAY' | 'DAY_TOUR' | 'WEEKEND_ESCAPE';
+  packageStyle?: 'Tailor Made' | 'Small Group' | 'Private Chauffeur';
+  suitableFor?: string; // e.g., 'Family, Couple & Friends'
+  summaryDescription?: string;
+  keyInclusionsSummary?: string[]; // e.g., ['Accommodation', 'Airport Pick-up', 'Airport Drop-off', 'Breakfast & Dinner', 'Private Luxury Car', 'Private Driver/Guide']
+  tourThemes?: string[]; // e.g., ['Beach', 'City Tours', 'Culture', 'History', 'Wildlife']
+  citiesVisited?: string[]; // e.g., ['Negombo', 'Anuradhapura', 'Sigiriya', 'Kandy', 'Nuwara Eliya', 'Yala', 'Kalutara', 'Colombo']
+  conditions?: string[];
   category: 'Cultural & Culinary' | 'Mountain & Trekking' | 'Coastal & Sailing' | 'Wildlife & Nature';
   durationDays: number;
   durationLabel: string;
@@ -423,6 +437,470 @@ export const DESTINATIONS: Destination[] = [
 
 export const TOURS: Tour[] = [
   {
+    id: 'tour-sri-lanka-dream-route-14',
+    slug: 'tour-package-14',
+    title: 'Sri Lanka 10 Days - Sri Lanka Dream Route',
+    subtitle: 'Ancient Cities, Misty Hills, Wildlife Safaris & Golden Southern Beaches across 8 iconic Sri Lankan destinations.',
+    destinationSlug: 'sri-lanka-highlands',
+    destinationName: 'Sri Lanka',
+    country: 'Sri Lanka',
+    region: 'Negombo • Anuradhapura • Sigiriya • Kandy • Nuwara Eliya • Yala • Kalutara • Colombo',
+    tourType: 'MULTI_DAY',
+    packageStyle: 'Tailor Made',
+    suitableFor: 'Family, Couple & Friends',
+    summaryDescription:
+      'Sri Lanka is perfect for couples, families, and friends to relax on stunning beaches, explore misty hills and waterfalls, or go on adventures through rainforests and mountains. Try water sports, wildlife safaris, and village life, then unwind with a luxurious spa after a day of fun and flavor.',
+    keyInclusionsSummary: [
+      'Accommodation',
+      'Airport Pick-up',
+      'Airport Drop-off',
+      'Breakfast & Dinner',
+      'Private Luxury Car',
+      'Private Driver/Guide',
+    ],
+    tourThemes: ['Beach', 'City Tours', 'Culture', 'History', 'Wildlife'],
+    citiesVisited: [
+      'Negombo',
+      'Anuradhapura',
+      'Sigiriya',
+      'Kandy',
+      'Nuwara Eliya',
+      'Yala',
+      'Kalutara',
+      'Colombo',
+    ],
+    conditions: [
+      'Tailor-made itinerary can be customized to adjust hotel star categories (4★, 4.5★, or 5★ Luxury) and pace.',
+      'Free cancellation up to 72 hours prior to arrival; 25% deposit locks your private luxury vehicle and hotels.',
+      'Child rates apply for travelers aged 2–11 sharing existing bedding with parents.',
+      'Peak season supplements may apply during December 20 – January 10 and Kandy Esala Perahera dates.',
+    ],
+    category: 'Cultural & Culinary',
+    durationDays: 10,
+    durationLabel: '10 Days 9 Nights',
+    difficulty: 'Easy',
+    minGroupSize: 1,
+    maxGroupSize: 14,
+    minAge: 2,
+    basePriceUsd: 1500,
+    childPriceUsd: 1050,
+    depositPercentage: 25,
+    freeCancellationHours: 72,
+    ratingAvg: 4.98,
+    reviewCount: 312,
+    heroImage: '/images/tour-sigiriya.jpg',
+    galleryImages: [
+      '/images/tour-sigiriya.jpg',
+      '/images/hero-highland-train.jpg',
+      '/images/blog-editorial.jpg',
+    ],
+    featuredBadge: 'Verified • Tailor Made',
+    bestSeason: 'Year-Round (Dec – Apr & Jul – Sep Prime)',
+    startingPoint: 'Bandaranaike International Airport (CMB) / Negombo',
+    endingPoint: 'Colombo / Airport Drop-off',
+    languages: ['English', 'French', 'German'],
+    highlights: [
+      'Climb the 5th-century UNESCO Sigiriya Lion Rock Fortress & Pidurangala panoramic viewpoint',
+      'Private 4x4 Jeep Safaris in Wilpattu, Minneriya, and Yala National Parks to spot Sri Lankan leopards & elephants',
+      'Sacred Anuradhapura ancient kingdom monuments, Mihintale sunset rock & Kandy Temple of the Sacred Tooth Relic',
+      'Cool-climate Nuwara Eliya tea plantations, Ramboda Waterfall & High Tea at the historic Grand Hotel',
+      'Bentota & Kalutara coastal escape with Madu River mangrove boat safari, Galle Dutch Fort & Lunuganga Estate',
+    ],
+    inclusions: [
+      '9 Nights accommodation in handpicked 4★ & 4.5★ hotels (Regal Reseau, The Lake Forest, Sigiriya Jungles, Thilanka, Galway Heights, Chaarya Resort, Turyaa Kalutara, Cinnamon Red)',
+      'Half Board Meal Plan (Daily Breakfast & Dinner at all hotels)',
+      'Airport Pick-up & Airport Drop-off in an air-conditioned private luxury car',
+      'Dedicated English-speaking private chauffeur-guide throughout the 10-day journey',
+      'All highway tolls, fuel, chauffeur accommodation, and parking fees included',
+    ],
+    exclusions: [
+      'International airfare & Sri Lanka Electronic Travel Authorization (ETA) visa',
+      'Lunches, beverages, and optional water sports / entrance tickets not specified in your quote tier',
+      'Personal expenses and tips for driver/guide',
+    ],
+    guide: {
+      name: 'Sharanie Perera',
+      role: 'Senior Destination Expert — Sri Lanka Tailor-Made',
+      yearsExperience: 9,
+      bio: 'Dedicated Sri Lanka Destination Specialist available 24/7 to customize your route, boutique hotel upgrades, and private chauffeur logistics with near-instant response times.',
+      languages: ['English', 'Sinhala'],
+    },
+    itinerary: [
+      {
+        day: 1,
+        dayLabel: 'Day 01',
+        cityName: 'Negombo',
+        dayImage: '/images/blog-editorial.jpg',
+        title: 'Negombo — Coastal Heritage & Lagoon Canals',
+        location: 'Airport → Negombo',
+        coordinates: { lat: 7.2008, lng: 79.8737 },
+        elevationMeters: 10,
+        distanceKm: 12,
+        summary:
+          'Just minutes from the airport, Negombo is a lively beach town known for its vibrant culture, seafood, watersports, and nightlife. Its unique blend of fishing heritage and Catholic influence sets it apart, making it a perfect first stop in Sri Lanka.',
+        activities: [
+          'Arrival and assistance at the airport, proceed to Negombo',
+          'Visit St. Mary’s Church Negombo, often called "Little Rome" by the Portuguese',
+          'Go on a boat ride along the Hamilton Canal and pay a visit to the Old Dutch Fort in Negombo',
+          'Pay a visit to a nearby fishing village to get a glimpse of the local lifestyle',
+          'Experience the colorful evening sky and the setting sun as you enjoy the evening breeze',
+          'Enjoy the vibrant nightlife of the city after a relaxing beach walk',
+        ],
+        meals: ['Dinner'],
+        mealPlan: 'Half Board',
+        accommodation: 'Regal Reseau (4★ Hotel)',
+        travelTime: 'Airport to Hotel - 15 Minutes',
+        transportMode: 'Private Car (Air Conditioned)',
+        highlights: [
+          'Hamilton Canal',
+          'Muthurajawela Wetland',
+          'Negombo Fish Market',
+          'Fishing Village Life',
+          'Scenic Sunset',
+          'Traditional Oruwa Sail Boats',
+        ],
+      },
+      {
+        day: 2,
+        dayLabel: 'Day 02',
+        cityName: 'Anuradhapura',
+        dayImage: '/images/hero-highland-train.jpg',
+        title: 'Anuradhapura — Ancient Sacred Kingdom & Wilpattu Safari',
+        location: 'Negombo → Wilpattu → Anuradhapura',
+        coordinates: { lat: 8.3114, lng: 80.4037 },
+        elevationMeters: 81,
+        distanceKm: 175,
+        summary:
+          'Celebrate your journey in Anuradhapura, Sri Lanka’s first kingdom, filled with ancient temples, palaces, and serene lakes. Wander through paddy fields, embrace the simplicity of village life, share a lotus-leaf lunch, and watch the sunset over the river as catamarans drift by.',
+        activities: [
+          'After breakfast at the hotel proceed to Anuradhapura',
+          'Enjoy a half-day jeep safari at Wilpattu National Park',
+          'Visit Ruwanwelisaya, Mirisawetiya, Jetavanaramaya, Thuparamaya, Lovamahapaya, Kuttam Pokuna, Samadhi Statue, Sathmahal Prasadaya & Guard Stone',
+          'Admire the stonework at Isurumuniya Temple along with its Lovers’ Statue, elephant pond, and stone carvings',
+          'Visit Mihintale, where Buddhism was introduced to Sri Lanka, and climb Mihintale Rock to witness the beautiful sunset',
+          'Dinner & overnight stay in hotel',
+        ],
+        meals: ['Breakfast', 'Dinner'],
+        mealPlan: 'Breakfast & Dinner',
+        accommodation: 'The Lake Forest (4★ Hotel)',
+        travelTime: 'Negombo to Anuradhapura - 4 Hours',
+        transportMode: 'Private Car (Air Conditioned)',
+        highlights: [
+          'Atamasthanaya Eight Sacred Sites',
+          'Isurumuniya Lovers Sculpture',
+          'Mihintale Sunset Temple',
+          'Kuttam Pokuna Twin Ponds',
+          'Ancient Moonstone Carvings',
+          'Avukana Buddha Statue',
+        ],
+      },
+      {
+        day: 3,
+        dayLabel: 'Day 03',
+        cityName: 'Sigiriya',
+        dayImage: '/images/tour-sigiriya.jpg',
+        title: 'Sigiriya — 5th-Century Sky Fortress & Minneriya Safari',
+        location: 'Anuradhapura → Sigiriya & Minneriya',
+        coordinates: { lat: 7.957, lng: 80.7603 },
+        elevationMeters: 349,
+        distanceKm: 75,
+        summary:
+          'Sigiriya, with its 5th-century frescoes and stunning water gardens, stands as a marvel of ancient Sri Lankan art and engineering. Rising 600 feet high, its views and design reflect the brilliance of a long-lost royal era.',
+        activities: [
+          'After breakfast at the hotel proceed to Sigiriya',
+          'Climb the Sigiriya Rock Fortress, a legendary citadel built on a monolith rock 1,500+ years ago',
+          'Climb the famous Pidurangala Rock for the iconic panoramic view of Sigiriya Lion Rock',
+          'Take part in a wildlife safari ride in Minneriya National Park to sightsee wild elephants, leopards, and endemic birds',
+          'Go on a peaceful traditional Sri Lankan village catamaran boat ride',
+          'Dinner & overnight stay at the hotel',
+        ],
+        meals: ['Breakfast', 'Dinner'],
+        mealPlan: 'Breakfast & Dinner',
+        accommodation: 'Sigiriya Jungles (4.5★ Hotel)',
+        travelTime: 'Anuradhapura to Sigiriya - 2 Hours',
+        transportMode: 'Private Car (Air Conditioned)',
+        highlights: [
+          'Sigiriya Rock Fortress',
+          'Boat Ride Experience',
+          'Safari at Minneriya',
+          'Authentic Village Experience',
+          'Pidurangala Rock Viewpoint',
+          'Dambulla Cave Temple',
+        ],
+      },
+      {
+        day: 4,
+        dayLabel: 'Day 04',
+        cityName: 'Kandy',
+        dayImage: '/images/blog-editorial.jpg',
+        title: 'Kandy — Last Royal Capital & Sacred Tooth Relic',
+        location: 'Sigiriya → Dambulla → Kandy',
+        coordinates: { lat: 7.2906, lng: 80.6337 },
+        elevationMeters: 500,
+        distanceKm: 92,
+        summary:
+          'Founded in 1592, Kandy served as the last royal capital during colonial rule. Surrounded by lush mountains, tea plantations, and rainforests, this cultural gem blends history, natural beauty, and rich tradition in one breathtaking setting.',
+        activities: [
+          'After breakfast at the hotel proceed to Kandy',
+          'En route, stop by the Dambulla Cave Temple (UNESCO World Heritage Site) to explore ancient Buddhist murals and statues',
+          'Experience the Spice Village tour and learn about world-famous Ceylon spices and herbs',
+          'Wander through the Royal Botanical Gardens in Peradeniya, Kandy',
+          'Witness how Sri Lankan handicrafts, wood carvings, and famous batiks are made, and learn about Ceylon Gems',
+          'Explore the world-famous Temple of the Sacred Tooth Relic and attend the Sri Lankan Traditional Cultural Dance Show',
+          'Dinner & overnight stay at the hotel',
+        ],
+        meals: ['Breakfast', 'Dinner'],
+        mealPlan: 'Breakfast & Dinner',
+        accommodation: 'Thilanka Hotel (4★ Hotel)',
+        travelTime: 'Sigiriya to Kandy - 3 Hours',
+        transportMode: 'Private luxury car (air-conditioned)',
+        highlights: [
+          'Temple of the Tooth',
+          'Royal Botanical Garden',
+          'Kandy Food Trail',
+          'Kandyan Cultural Dance',
+          'Traditional Batik & Craft Artisans',
+          'Ceylon Gems Museum',
+        ],
+      },
+      {
+        day: 5,
+        dayLabel: 'Day 05',
+        cityName: 'Nuwara Eliya',
+        dayImage: '/images/hero-highland-train.jpg',
+        title: 'Nuwara Eliya — Misty Tea Highlands & Colonial Grandeur',
+        location: 'Kandy → Ramboda → Nuwara Eliya',
+        coordinates: { lat: 6.9497, lng: 80.7891 },
+        elevationMeters: 1884,
+        distanceKm: 78,
+        summary:
+          'Set at 6,182 feet above sea level near Sri Lanka’s highest peak, Nuwara Eliya is known for its cool climate, scenic beauty, and colonial charm. Discovered in 1819 by Sir Samuel Baker, it became a seasonal retreat for British officials escaping Colombo’s heat.',
+        activities: [
+          'After breakfast at the hotel proceed to Nuwara Eliya',
+          'En route near Ramboda village, visit Shri Bhakta Hanuman Hindu Temple',
+          'Stop to photograph the cascading Ramboda Waterfall',
+          'Tour Labookellie Tea Garden & factory to sample fresh high-grown Ceylon Orange Pekoe tea',
+          'Visit the scenic Seetha Amman Hindu Kovil by the mountain stream',
+          'Take a serene walk through Gregory Park, watch sunset by Lake Gregory, and enjoy High Tea at the Grand Hotel',
+          'Dinner & overnight stay at the hotel',
+        ],
+        meals: ['Breakfast', 'Dinner'],
+        mealPlan: 'Breakfast & Dinner',
+        accommodation: 'Galway Heights (4★ Hotel)',
+        travelTime: 'Kandy to Nuwara Eliya - 3 Hours',
+        transportMode: 'Private luxury car (air-conditioned)',
+        highlights: [
+          'Scenic Train Ride Option',
+          'Ceylon Tea Estate Experience',
+          'Horton Plains & World’s End',
+          'Grand Hotel High Tea Experience',
+          'Colonial Architecture',
+          'Seetha Amman Kovil',
+        ],
+      },
+      {
+        day: 6,
+        dayLabel: 'Day 06',
+        cityName: 'Yala',
+        dayImage: '/images/tour-sigiriya.jpg',
+        title: 'Yala — Nine Arches Viaduct, Little Adam’s Peak & Leopard Safari',
+        location: 'Nuwara Eliya → Ella → Yala National Park',
+        coordinates: { lat: 6.3725, lng: 81.5185 },
+        elevationMeters: 1040,
+        distanceKm: 135,
+        summary:
+          'Yala is Sri Lanka’s most famous wildlife park, home to elephants, leopards, sloth bears, deer, and vibrant birdlife. Known for having one of the highest leopard densities in the world, this vast reserve offers unforgettable jeep safaris through untamed nature.',
+        activities: [
+          'After breakfast at the hotel proceed via Ella toward Yala',
+          'Visit the iconic Nine Arches Bridge in Demodara built entirely of stone and brick during the British era',
+          'Hike Little Adam’s Peak along a gentle ridge trail passing scenic tea plantations',
+          'Explore Yala National Park on a 3–4 hour private 4x4 safari tracking exotic wildlife',
+          'Learn from an experienced naturalist about the park’s endemic mammals and bird species while keeping watch for elusive Sri Lankan leopards',
+          'Dinner & overnight stay at the hotel',
+        ],
+        meals: ['Breakfast', 'Dinner'],
+        mealPlan: 'Breakfast & Dinner',
+        accommodation: 'Chaarya Resort (4★ Hotel)',
+        travelTime: 'Nuwara Eliya to Yala - 4 Hours',
+        transportMode: 'Private luxury car (air-conditioned)',
+        highlights: [
+          'Sri Lankan Leopard Safari',
+          'Sloth Bear Spotting',
+          'Mugger Crocodile Lagoons',
+          'Wild Elephants in Sri Lanka',
+          'Kataragama Sacred Temple',
+          'Jungle Sundowner',
+        ],
+      },
+      {
+        day: 7,
+        dayLabel: 'Day 07 & 08',
+        cityName: 'Kalutara & Bentota',
+        dayImage: '/images/blog-editorial.jpg',
+        title: 'Kalutara & Bentota — Galle Fort, Madu River & Golden Coast Water Sports',
+        location: 'Yala → Galle Fort → Bentota / Kalutara (2 Nights)',
+        coordinates: { lat: 6.4213, lng: 79.9979 },
+        elevationMeters: 12,
+        distanceKm: 165,
+        summary:
+          'Located on Sri Lanka’s southwest coast, Bentota and Kalutara offer thrilling water sports like parasailing and jet skiing alongside peaceful river safaris on the Madu River. The long, sun-soaked golden beaches are ideal for relaxation and coastal strolls.',
+        activities: [
+          'Day 07: After breakfast proceed along the southern coast toward Bentota & Kalutara',
+          'Day 07: Visit Rumassala Temple perched above the bay and witness traditional Sri Lankan stilt fishermen',
+          'Day 07: Walk the ramparts of Galle Dutch Fort, a 17th-century UNESCO World Heritage coastal fortress',
+          'Day 07: Embark on a boat safari along the Madu River through lush mangrove tunnels and Cinnamon Island',
+          'Day 08: Visit architect Geoffrey Bawa’s celebrated country estate, Lunuganga',
+          'Day 08: Enjoy Bentota water sports (jet ski, tube rides, snorkeling) and visit the Kosgoda Sea Turtle Conservation Hatchery',
+          'Dinner & 2 nights overnight stay at the beach resort',
+        ],
+        meals: ['Breakfast', 'Dinner'],
+        mealPlan: 'Breakfast & Dinner',
+        accommodation: 'Turyaa Kalutara (4★ Hotel)',
+        travelTime: 'Yala to Bentota - 3 Hours',
+        transportMode: 'Private Car (Air Conditioned)',
+        highlights: [
+          'Traditional Stilt Fishermen',
+          'Galle Dutch Fort',
+          'Kosgoda Turtle Conservation',
+          'Madu River Mangrove Safari',
+          'Bentota Water Sports',
+          'Geoffrey Bawa Lunuganga Estate',
+        ],
+      },
+      {
+        day: 9,
+        dayLabel: 'Day 09 & 10',
+        cityName: 'Colombo',
+        dayImage: '/images/hero-highland-train.jpg',
+        title: 'Colombo — Oceanfront Promenade, Heritage Bazaars & Departure',
+        location: 'Kalutara → Colombo → Airport Drop-off',
+        coordinates: { lat: 6.9271, lng: 79.8612 },
+        elevationMeters: 8,
+        distanceKm: 58,
+        summary:
+          'Sri Lanka’s vibrant commercial capital, Colombo blends modern oceanfront skyline views with colonial heritage. Explore Fort’s historic architecture, Gangaramaya Temple, Pettah bazaars, and Galle Face Green before your seamless airport transfer.',
+        activities: [
+          'After breakfast at the resort proceed to Colombo',
+          'Visit Gangaramaya Buddhist Temple & Seema Malaka Pavilion on Beira Lake',
+          'Walk through the lively Colombo Fort district, Jami Ul-Alfar Red Mosque & Dutch Hospital Precinct',
+          'Visit Galle Face Green oceanfront promenade and the Old Parliament building',
+          'Enjoy curated shopping at ODEL, Noritake porcelain, Ceylon tea boutiques, and Laksala handicrafts',
+          'Day 10: Private transfer to Bandaranaike International Airport (CMB) for your onward flight',
+        ],
+        meals: ['Breakfast', 'Dinner'],
+        mealPlan: 'Half Board',
+        accommodation: 'Cinnamon Red Colombo (4★ Hotel)',
+        travelTime: 'Bentota to Colombo - 2 Hours',
+        transportMode: 'Private Car (Air Conditioned)',
+        highlights: [
+          'Gangaramaya Temple',
+          'Colombo Boutique Shopping',
+          'Jami Ul-Alfar Red Mosque',
+          'Colonial Fort Architecture',
+          'Galle Face Green Sunset',
+          'Colombo Street Food & Crab Dining',
+        ],
+      },
+    ],
+    departures: [
+      {
+        id: 'dep-olanka-14-01',
+        startDate: '2026-12-08',
+        endDate: '2026-12-17',
+        totalCapacity: 14,
+        bookedSeats: 8,
+        heldSeats: 0,
+        isGuaranteed: true,
+        guideName: 'Sharanie Perera',
+        status: 'FAST_FILLING',
+      },
+      {
+        id: 'dep-olanka-14-02',
+        startDate: '2026-12-22',
+        endDate: '2026-12-31',
+        totalCapacity: 14,
+        bookedSeats: 6,
+        heldSeats: 0,
+        priceUsdOverride: 1580,
+        isGuaranteed: true,
+        guideName: 'Sharanie Perera',
+        status: 'OPEN',
+      },
+      {
+        id: 'dep-olanka-14-03',
+        startDate: '2027-01-12',
+        endDate: '2027-01-21',
+        totalCapacity: 14,
+        bookedSeats: 4,
+        heldSeats: 0,
+        isGuaranteed: true,
+        guideName: 'Nimuthu Jayasinghe',
+        status: 'OPEN',
+      },
+    ],
+    addons: [
+      {
+        id: 'addon-14-luxury-5star',
+        name: 'Upgrade All 9 Nights to 5★ Luxury Heritage & Beach Resorts',
+        description: 'Upgrades hotels to Jetwing Lagoon, Cinnamon Lodge, Heritance Kandalama, Grand Hotel Nuwara Eliya & Cinnamon Bentota Beach.',
+        priceUsd: 490,
+        perPerson: true,
+      },
+      {
+        id: 'addon-14-all-entrances',
+        name: 'All-Inclusive Monument & 3x National Park Jeep Safari Pass',
+        description: 'Pre-paid entrance tickets & private 4x4 safari jeeps for Wilpattu, Sigiriya, Minneriya, Dambulla, Tooth Relic, Yala & Madu River.',
+        priceUsd: 260,
+        perPerson: true,
+      },
+      {
+        id: 'addon-14-scenic-train',
+        name: '1st-Class Reserved Observation Train (Nanu Oya to Ella)',
+        description: 'Chauffeur drops you at Nanu Oya station and meets you at Ella station with your luggage.',
+        priceUsd: 45,
+        perPerson: true,
+      },
+    ],
+    reviews: [
+      {
+        id: 'rev-14-1',
+        authorName: 'Liam & Hannah O’Connor',
+        authorCountry: 'Australia',
+        travelerType: 'Couple',
+        rating: 5,
+        date: '2026-11-04',
+        title: 'The 10-Day Dream Route covered every highlight of Sri Lanka seamlessly',
+        comment:
+          'Sharanie customized our 10-day itinerary within two hours of our inquiry. Having a private air-conditioned car from Negombo through Anuradhapura, Sigiriya, Kandy, Nuwara Eliya, Yala, and Bentota made the whole trip feel effortless.',
+        verifiedBookingRef: 'TJ-2026-84920',
+      },
+      {
+        id: 'rev-14-2',
+        authorName: 'David & Priya Patel Family',
+        authorCountry: 'United Kingdom',
+        travelerType: 'Family',
+        rating: 5,
+        date: '2026-10-19',
+        title: 'Spotless 4-star hotels, leopards in Yala, and great pace for families',
+        comment:
+          'We loved how each day clearly listed the travel time, hotel, and activities. Sigiriya Jungles and Turyaa Kalutara were fantastic for our kids, and we saw two leopards on our Yala safari!',
+        verifiedBookingRef: 'TJ-2026-91044',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Can this 10-day Sri Lanka tour package be customized to our dates and hotel preferences?',
+        answer:
+          'Yes! Because this is a Tailor-Made private car tour, you can depart on any date, add extra beach nights in Bentota/Mirissa, or upgrade any hotel to 5-star boutique properties.',
+      },
+      {
+        question: 'What vehicle is provided for the 10-day itinerary?',
+        answer:
+          'Couples receive a late-model air-conditioned luxury sedan or SUV, while families and groups of 3–8 travel in a high-roof air-conditioned Toyota KDH luxury micro-van with Wi-Fi and chilled water.',
+      },
+    ],
+  },
+  {
     id: 'tour-ceylon-highland-odyssey',
     slug: 'ceylon-highlands-sigiriya-nine-arch-expedition',
     title: 'Ceylon Highlands, Sigiriya Sky Fortress & Nine Arch Rail Odyssey',
@@ -432,6 +910,20 @@ export const TOURS: Tour[] = [
     country: 'Sri Lanka',
     region: 'Central Highlands & Cultural Triangle',
     tourType: 'MULTI_DAY',
+    packageStyle: 'Small Group',
+    suitableFor: 'Couple, Solo & Small Groups',
+    summaryDescription:
+      'Experience the cultural and highland heart of Sri Lanka on a 7-day curated route linking the 5th-century Sigiriya Sky Fortress, sacred Kandy, cool-climate Nuwara Eliya tea estates, and the famous Nine Arch mountain railway in Ella.',
+    keyInclusionsSummary: [
+      'Accommodation',
+      'Airport Pick-up',
+      '1st-Class Scenic Train',
+      'Breakfast & Dinner',
+      'Private Micro-Coach',
+      'Licensed Guide',
+    ],
+    tourThemes: ['Culture', 'History', 'Mountain & Tea', 'Scenic Rail', 'Wildlife'],
+    citiesVisited: ['Negombo', 'Dambulla', 'Sigiriya', 'Matale', 'Kandy', 'Nuwara Eliya', 'Ella'],
     category: 'Cultural & Culinary',
     durationDays: 7,
     durationLabel: '7 Days / 6 Nights',
@@ -485,6 +977,9 @@ export const TOURS: Tour[] = [
     itinerary: [
       {
         day: 1,
+        dayLabel: 'Day 01',
+        cityName: 'Dambulla & Sigiriya',
+        dayImage: '/images/tour-sigiriya.jpg',
         title: 'Arrival & Dambulla Golden Cave Sanctuaries',
         location: 'Negombo → Dambulla → Sigiriya',
         coordinates: { lat: 7.957, lng: 80.7603 },
@@ -492,9 +987,18 @@ export const TOURS: Tour[] = [
         distanceKm: 145,
         summary:
           'Meet your expedition leader at our coastal boutique hotel before ascending into the Cultural Triangle. Explore the 1st-century BCE painted rock caves of Dambulla at golden hour and settle into your jungle eco-lodge facing Sigiriya Rock.',
+        activities: [
+          'Airport / Negombo welcome briefing with your National Guide Lecturer',
+          'Scenic drive into Sri Lanka’s Cultural Triangle',
+          'Guided visit of the 5 sanctuary caves of Dambulla Royal Cave Temple (UNESCO)',
+          'Check-in and Ceylon cinnamon welcome dinner at Water Garden Eco Villa',
+        ],
         meals: ['Lunch', 'Dinner'],
-        accommodation: 'Water Garden Eco Villa, Sigiriya',
-        highlights: ['Dambulla Royal Cave Temple', 'Ceylon Cinnamon Welcome Dinner'],
+        mealPlan: 'Half Board + Lunch',
+        accommodation: 'Water Garden Eco Villa, Sigiriya (4.5★)',
+        travelTime: 'Negombo to Sigiriya - 3.5 Hours',
+        transportMode: 'Private Luxury Micro-Coach (AC)',
+        highlights: ['Dambulla Royal Cave Temple', 'Ceylon Cinnamon Welcome Dinner', 'Sigiriya View Eco Villa'],
       },
       {
         day: 2,
