@@ -9,6 +9,15 @@ import { usePreferences } from '@/context/PreferencesContext';
 
 type AdminTab = 'OVERVIEW' | 'BOOKINGS' | 'SCANNER' | 'TOURS' | 'SEO_CMS' | 'USERS';
 
+const TAB_TITLES: Record<AdminTab, string> = {
+  OVERVIEW: 'Overview',
+  BOOKINGS: 'Bookings & Refunds',
+  SCANNER: 'Check-In Scanner',
+  TOURS: 'Tours & Inventory',
+  SEO_CMS: 'SEO & Feeds',
+  USERS: 'Users & Roles',
+};
+
 export default function AdminBackOfficePage() {
   const { formatPrice, currentUser } = usePreferences();
 
@@ -27,19 +36,18 @@ export default function AdminBackOfficePage() {
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [users, setUsers] = useState<UserAccount[]>([]);
   const [catalogTours, setCatalogTours] = useState<Tour[]>(TOURS);
+  const [statusMessage, setStatusMessage] = useState('');
 
-  // QR Scanner state
+  // Check-in scanner state
   const [scanInput, setScanInput] = useState('TJ-2026-84920');
   const [scannedBooking, setScannedBooking] = useState<BookingRecord | null>(null);
-  const [scanFeedback, setScanFeedback] = useState('');
 
-  // New Tour Creator state
+  // New tour form state
   const [newTourTitle, setNewTourTitle] = useState('');
   const [newTourCountry, setNewTourCountry] = useState('Sri Lanka');
-  const [newTourRegion, setNewTourRegion] = useState('Southern Coast & Yala');
+  const [newTourRegion, setNewTourRegion] = useState('Southern Coast');
   const [newTourDays, setNewTourDays] = useState(4);
   const [newTourPrice, setNewTourPrice] = useState(790);
-  const [tourCreateFeedback, setTourCreateFeedback] = useState('');
 
   const fetchAdminData = useCallback(async () => {
     try {
@@ -76,7 +84,7 @@ export default function AdminBackOfficePage() {
     });
     if (res.ok) {
       await fetchAdminData();
-      setScanFeedback(`Action ${action} completed for ${bookingReference}.`);
+      setStatusMessage(`Updated ${bookingReference} (${action}).`);
     }
   };
 
@@ -88,6 +96,7 @@ export default function AdminBackOfficePage() {
     });
     if (res.ok) {
       await fetchAdminData();
+      setStatusMessage(`Updated role for ${email} to ${role}.`);
     }
   };
 
@@ -96,7 +105,7 @@ export default function AdminBackOfficePage() {
     const code = scanInput.trim().toUpperCase();
     const found = bookings.find((b) => b.bookingReference === code) || null;
     setScannedBooking(found);
-    setScanFeedback(found ? `Verified QR payload for ${code}` : `No booking found for ${code}`);
+    setStatusMessage(found ? `Loaded booking ${code}.` : `No booking found for ${code}.`);
   };
 
   const handleCreateNewTour = (e: React.FormEvent) => {
@@ -112,26 +121,26 @@ export default function AdminBackOfficePage() {
       id: `tour-custom-${Date.now()}`,
       slug,
       title: newTourTitle,
-      subtitle: `${newTourDays}-Day curated small-group experience in ${newTourRegion}, ${newTourCountry}.`,
+      subtitle: `${newTourDays}-Day small-group tour in ${newTourRegion}, ${newTourCountry}.`,
       country: newTourCountry,
       region: newTourRegion,
       durationDays: newTourDays,
-      durationLabel: `${newTourDays} Days / ${Math.max(1, newTourDays - 1)} Nights`,
+      durationLabel: `${newTourDays} Days`,
       basePriceUsd: newTourPrice,
-      featuredBadge: 'New Dispatch',
+      featuredBadge: 'New',
     };
     setCatalogTours((prev) => [created, ...prev]);
     setNewTourTitle('');
-    setTourCreateFeedback(`✓ Published "${created.title}" to live catalog!`);
+    setStatusMessage(`Added tour "${created.title}".`);
   };
 
   const handleExportManifestCsv = () => {
     const headers = [
-      'BookingRef',
+      'Reference',
       'Status',
       'Tour',
-      'DepartureDate',
-      'LeadTraveler',
+      'Date',
+      'Guest',
       'Email',
       'Phone',
       'Adults',
@@ -140,7 +149,6 @@ export default function AdminBackOfficePage() {
       'TotalUSD',
       'PaidUSD',
       'BalanceUSD',
-      'Pickup',
     ];
     const rows = bookings.map((b) => [
       b.bookingReference,
@@ -156,82 +164,49 @@ export default function AdminBackOfficePage() {
       b.totalUsd,
       b.amountPaidUsd,
       b.balanceDueUsd,
-      `"${b.leadTraveler.pickupLocation}"`,
     ]);
     const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `traveljob-manifest-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `traveljob-bookings.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  const MODULE_META: Record<AdminTab, { title: string; subtitle: string }> = {
-    OVERVIEW: {
-      title: 'Executive Analytics & Revenue',
-      subtitle: 'Real-time Gross Merchandise Value (GMV), deposit pipeline, and multi-gateway volume.',
-    },
-    BOOKINGS: {
-      title: 'Bookings, Manifests & Refunds',
-      subtitle: 'Manage reservations, collect 70% balances, trigger 1-click refunds, and release held seats.',
-    },
-    SCANNER: {
-      title: 'Field Guide QR Voucher Check-In',
-      subtitle: 'Verify signed TJ-QR tokens and mark departing travelers as CHECKED_IN.',
-    },
-    TOURS: {
-      title: 'Tour Catalog & Departure Capacity',
-      subtitle: 'Monitor live seat utilization across departures and publish new curated expeditions.',
-    },
-    SEO_CMS: {
-      title: 'Editorial CMS & SEO Schema Auditor',
-      subtitle: 'Audit JSON-LD structured data (Product, TouristTrip, FAQPage) and Google Things to Do feed.',
-    },
-    USERS: {
-      title: 'Users, Google OAuth & OTP Registry',
-      subtitle: 'Manage RBAC roles and inspect Google OAuth 2.0, Email OTP, and Mobile SMS/WhatsApp verification.',
-    },
+  const cellStyle: React.CSSProperties = {
+    padding: '0.75rem 1rem',
+    borderBottom: '1px solid var(--border-subtle)',
+    fontSize: '0.84rem',
+    textAlign: 'left',
+  };
+
+  const thStyle: React.CSSProperties = {
+    ...cellStyle,
+    fontSize: '0.74rem',
+    fontWeight: 700,
+    textTransform: 'uppercase',
+    letterSpacing: '0.05em',
+    color: 'var(--text-muted)',
+    background: 'var(--bg-canvas)',
   };
 
   return (
     <div className="admin-desktop-shell">
-      {/* LEFT DESKTOP SIDEBAR */}
-      <aside className="admin-sidebar" aria-label="Operations Console Sidebar">
+      {/* LEFT SIDEBAR */}
+      <aside className="admin-sidebar" aria-label="Admin Navigation">
         <div className="admin-sidebar-brand">
-          <img
-            src="/brand/favicon.svg"
-            alt="TravelJob Emblem"
-            style={{ width: '38px', height: '38px', borderRadius: '10px', flexShrink: 0 }}
-          />
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <span style={{ fontWeight: 800, fontSize: '1rem', letterSpacing: '-0.02em', color: '#fff' }}>
-                TRAVEL<span style={{ color: 'var(--color-coral)' }}>JOB</span>
-              </span>
-              <span
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '0.62rem',
-                  fontWeight: 700,
-                  padding: '0.1rem 0.38rem',
-                  borderRadius: '4px',
-                  background: 'rgba(244, 162, 97, 0.18)',
-                  color: 'var(--color-sand)',
-                }}
-              >
-                OPS v2.4
-              </span>
+          <div>
+            <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#fff' }}>
+              TravelJob <span style={{ color: 'var(--color-sand)', fontWeight: 600 }}>Admin</span>
             </div>
             <div
               style={{
                 fontFamily: 'var(--font-mono)',
-                fontSize: '0.68rem',
-                color: 'rgba(248,250,252,0.55)',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
+                fontSize: '0.7rem',
+                color: 'rgba(248,250,252,0.5)',
+                marginTop: '0.15rem',
               }}
             >
               /ops-console-tj9x8k
@@ -239,128 +214,46 @@ export default function AdminBackOfficePage() {
           </div>
         </div>
 
-        {/* SECRET LINK ISOLATION STATUS BOX */}
-        <div
-          style={{
-            background: 'rgba(27, 67, 50, 0.35)',
-            border: '1px solid rgba(74, 222, 128, 0.28)',
-            borderRadius: 'var(--radius-sm)',
-            padding: '0.6rem 0.75rem',
-            marginBottom: '1.1rem',
-            fontSize: '0.73rem',
-            lineHeight: 1.4,
-          }}
-        >
-          <div style={{ fontWeight: 700, color: '#86EFAC', marginBottom: '0.15rem' }}>
-            🔒 Secret Endpoint Active
-          </div>
-          <div style={{ color: 'rgba(248,250,252,0.7)', fontSize: '0.69rem' }}>
-            Unlinked from public website. Public <code>/admin</code> returns 404.
-          </div>
-        </div>
-
-        {/* GROUP 1: CORE OPERATIONS */}
-        <div className="admin-sidebar-group-label">Core Operations</div>
-        <nav className="admin-sidebar-nav" role="tablist" aria-label="Core Operations">
-          <button
-            type="button"
-            id="admin-tab-overview"
-            role="tab"
-            aria-selected={activeTab === 'OVERVIEW'}
-            className={`admin-sidebar-btn ${activeTab === 'OVERVIEW' ? 'active' : ''}`}
-            onClick={() => setActiveTab('OVERVIEW')}
-          >
-            <span>📊 Executive Overview</span>
-          </button>
-          <button
-            type="button"
-            id="admin-tab-bookings"
-            role="tab"
-            aria-selected={activeTab === 'BOOKINGS'}
-            className={`admin-sidebar-btn ${activeTab === 'BOOKINGS' ? 'active' : ''}`}
-            onClick={() => setActiveTab('BOOKINGS')}
-          >
-            <span>🧾 Bookings &amp; Refunds</span>
-            <span className="admin-sidebar-badge">{bookings.length}</span>
-          </button>
-          <button
-            type="button"
-            id="admin-tab-scanner"
-            role="tab"
-            aria-selected={activeTab === 'SCANNER'}
-            className={`admin-sidebar-btn ${activeTab === 'SCANNER' ? 'active' : ''}`}
-            onClick={() => setActiveTab('SCANNER')}
-          >
-            <span>📷 QR Voucher Scanner</span>
-            <span className="admin-sidebar-badge">LIVE</span>
-          </button>
+        <nav className="admin-sidebar-nav" role="tablist" aria-label="Admin Sections">
+          {(
+            [
+              { id: 'OVERVIEW', label: 'Overview', count: null },
+              { id: 'BOOKINGS', label: 'Bookings', count: bookings.length },
+              { id: 'SCANNER', label: 'Check-In Scanner', count: null },
+              { id: 'TOURS', label: 'Tours & Inventory', count: catalogTours.length },
+              { id: 'SEO_CMS', label: 'SEO & Feeds', count: null },
+              { id: 'USERS', label: 'Users & Roles', count: users.length },
+            ] as { id: AdminTab; label: string; count: number | null }[]
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              id={`admin-tab-${item.id.toLowerCase()}`}
+              role="tab"
+              aria-selected={activeTab === item.id}
+              className={`admin-sidebar-btn ${activeTab === item.id ? 'active' : ''}`}
+              onClick={() => setActiveTab(item.id)}
+            >
+              <span>{item.label}</span>
+              {item.count !== null && <span className="admin-sidebar-badge">{item.count}</span>}
+            </button>
+          ))}
         </nav>
 
-        {/* GROUP 2: CATALOG & GROWTH */}
-        <div className="admin-sidebar-group-label">Catalog &amp; SEO Growth</div>
-        <nav className="admin-sidebar-nav" role="tablist" aria-label="Catalog and SEO">
-          <button
-            type="button"
-            id="admin-tab-tours"
-            role="tab"
-            aria-selected={activeTab === 'TOURS'}
-            className={`admin-sidebar-btn ${activeTab === 'TOURS' ? 'active' : ''}`}
-            onClick={() => setActiveTab('TOURS')}
-          >
-            <span>🗺 Tours &amp; Capacity</span>
-            <span className="admin-sidebar-badge">{catalogTours.length}</span>
-          </button>
-          <button
-            type="button"
-            id="admin-tab-seo_cms"
-            role="tab"
-            aria-selected={activeTab === 'SEO_CMS'}
-            className={`admin-sidebar-btn ${activeTab === 'SEO_CMS' ? 'active' : ''}`}
-            onClick={() => setActiveTab('SEO_CMS')}
-          >
-            <span>🔍 SEO &amp; Google Feed</span>
-            <span className="admin-sidebar-badge">100%</span>
-          </button>
-        </nav>
-
-        {/* GROUP 3: SECURITY & RBAC */}
-        <div className="admin-sidebar-group-label">Identity &amp; RBAC</div>
-        <nav className="admin-sidebar-nav" role="tablist" aria-label="Identity and RBAC">
-          <button
-            type="button"
-            id="admin-tab-users"
-            role="tab"
-            aria-selected={activeTab === 'USERS'}
-            className={`admin-sidebar-btn ${activeTab === 'USERS' ? 'active' : ''}`}
-            onClick={() => setActiveTab('USERS')}
-          >
-            <span>🔐 Users, OAuth &amp; OTP</span>
-            <span className="admin-sidebar-badge">{users.length}</span>
-          </button>
-        </nav>
-
-        {/* SIDEBAR FOOTER: OPERATOR PROFILE & SECRET LINK CONTROLS */}
         <div className="admin-sidebar-footer">
           <div
             style={{
-              background: 'rgba(255,255,255,0.06)',
+              padding: '0.6rem 0.7rem',
+              background: 'rgba(255,255,255,0.05)',
               borderRadius: 'var(--radius-sm)',
-              padding: '0.65rem 0.75rem',
               fontSize: '0.76rem',
             }}
           >
             <div style={{ fontWeight: 700, color: '#fff' }}>
               {currentUser?.fullName || 'Nimuthu Jayasinghe'}
             </div>
-            <div
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: '0.68rem',
-                color: 'var(--color-sand)',
-                marginTop: '0.1rem',
-              }}
-            >
-              ROLE: {currentUser?.role || 'SUPER_ADMIN'} • 2FA ON
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.68rem', color: 'rgba(248,250,252,0.6)' }}>
+              {currentUser?.role || 'SUPER_ADMIN'}
             </div>
           </div>
 
@@ -370,19 +263,19 @@ export default function AdminBackOfficePage() {
             className="btn btn-outline btn-sm"
             style={{
               width: '100%',
-              borderColor: 'rgba(255,255,255,0.2)',
+              borderColor: 'rgba(255,255,255,0.18)',
               color: '#fff',
-              background: 'rgba(255,255,255,0.05)',
+              background: 'transparent',
               fontSize: '0.76rem',
             }}
             onClick={() => {
               if (typeof window !== 'undefined' && navigator.clipboard) {
                 navigator.clipboard.writeText(`${window.location.origin}/ops-console-tj9x8k`);
-                setScanFeedback('Copied secret admin URL (/ops-console-tj9x8k) to clipboard.');
+                setStatusMessage('Copied secret URL to clipboard.');
               }
             }}
           >
-            🔑 Copy Secret Link
+            Copy Secret URL
           </button>
 
           <Link
@@ -390,214 +283,349 @@ export default function AdminBackOfficePage() {
             className="btn btn-outline btn-sm"
             style={{
               width: '100%',
-              borderColor: 'rgba(255,255,255,0.2)',
-              color: 'rgba(248,250,252,0.85)',
+              borderColor: 'rgba(255,255,255,0.18)',
+              color: 'rgba(248,250,252,0.8)',
               background: 'transparent',
               fontSize: '0.76rem',
               textAlign: 'center',
             }}
           >
-            ↗ Open Public Storefront
+            Public Website
           </Link>
         </div>
       </aside>
 
-      {/* RIGHT MAIN DESKTOP WORKSPACE */}
+      {/* MAIN WORKSPACE */}
       <div className="admin-main-workspace">
-        {/* STICKY DESKTOP TOP COMMAND BAR */}
         <header className="admin-desktop-topbar">
-          <div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                fontFamily: 'var(--font-mono)',
-                fontSize: '0.72rem',
-                color: 'var(--text-muted)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em',
-              }}
-            >
-              <span>Operations Back-Office</span>
-              <span>/</span>
-              <span style={{ color: 'var(--color-ocean)', fontWeight: 700 }}>{activeTab}</span>
-            </div>
-            <h1 style={{ fontSize: '1.35rem', fontWeight: 800, marginTop: '0.1rem' }}>
-              {MODULE_META[activeTab].title}
-            </h1>
-            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              {MODULE_META[activeTab].subtitle}
-            </p>
-          </div>
+          <h1 style={{ fontSize: '1.25rem', fontWeight: 800 }}>{TAB_TITLES[activeTab]}</h1>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-            <span
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                padding: '0.35rem 0.7rem',
-                borderRadius: '99px',
-                background: 'var(--color-pine-soft)',
-                color: 'var(--color-pine)',
-              }}
-            >
-              ● Stripe • PayPal • PayHere Online
-            </span>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={fetchAdminData}
-            >
-              ↻ Refresh Data
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={fetchAdminData}>
+              Refresh
             </button>
             <button
               type="button"
               id="admin-export-csv-btn"
-              className="btn btn-primary btn-sm"
+              className="btn btn-ocean btn-sm"
               onClick={handleExportManifestCsv}
             >
-              ⬇ Export Manifest (CSV)
+              Export CSV
             </button>
           </div>
         </header>
 
-        {/* MAIN DESKTOP CONTENT CANVAS */}
         <div className="admin-desktop-canvas">
-          {scanFeedback && (
+          {statusMessage && (
             <div
               style={{
-                background: 'var(--color-ocean-soft)',
-                border: '1px solid var(--color-ocean)',
-                color: 'var(--color-ocean)',
-                padding: '0.7rem 1rem',
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--border-strong)',
+                padding: '0.65rem 1rem',
                 borderRadius: 'var(--radius-sm)',
                 fontSize: '0.82rem',
-                fontWeight: 700,
                 marginBottom: '1.25rem',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
               }}
             >
-              <span>{scanFeedback}</span>
+              <span>{statusMessage}</span>
               <button
                 type="button"
-                onClick={() => setScanFeedback('')}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontWeight: 800,
-                  color: 'var(--color-ocean)',
-                }}
+                onClick={() => setStatusMessage('')}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700 }}
               >
-                ✕
+                Close
               </button>
             </div>
           )}
 
           {loading ? (
-            <p>Loading live operational telemetry...</p>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Loading data...</p>
           ) : (
             <>
-            {/* TAB 1: EXECUTIVE ANALYTICS & REVENUE */}
-            {activeTab === 'OVERVIEW' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-                    gap: '1.15rem',
-                  }}
-                >
+              {/* 1. OVERVIEW */}
+              {activeTab === 'OVERVIEW' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                   <div
                     style={{
-                      background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
-                      borderRadius: 'var(--radius-lg)',
-                      padding: '1.35rem',
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                      gap: '1rem',
                     }}
                   >
-                    <span className="quick-fact-label">Gross Merchandise Value (GMV)</span>
                     <div
-                      className="price-num"
-                      style={{ fontSize: '1.75rem', color: 'var(--color-ocean)', marginTop: '0.25rem' }}
+                      style={{
+                        background: 'var(--bg-surface)',
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: 'var(--radius-md)',
+                        padding: '1.25rem',
+                      }}
                     >
-                      {formatPrice(kpis.gmvUsd)}
+                      <span className="quick-fact-label">Gross Booking Value</span>
+                      <div className="price-num" style={{ fontSize: '1.6rem', marginTop: '0.3rem' }}>
+                        {formatPrice(kpis.gmvUsd)}
+                      </div>
                     </div>
-                    <span style={{ fontSize: '0.76rem', color: 'var(--color-pine)', fontWeight: 600 }}>
-                      ↑ +28.4% vs prior 30d • 0% OTA fee leakage
-                    </span>
+
+                    <div
+                      style={{
+                        background: 'var(--bg-surface)',
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: 'var(--radius-md)',
+                        padding: '1.25rem',
+                      }}
+                    >
+                      <span className="quick-fact-label">Net Collected</span>
+                      <div
+                        className="price-num"
+                        style={{ fontSize: '1.6rem', color: 'var(--color-pine)', marginTop: '0.3rem' }}
+                      >
+                        {formatPrice(kpis.netCollectedUsd)}
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        background: 'var(--bg-surface)',
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: 'var(--radius-md)',
+                        padding: '1.25rem',
+                      }}
+                    >
+                      <span className="quick-fact-label">Pending Balances</span>
+                      <div className="price-num" style={{ fontSize: '1.6rem', marginTop: '0.3rem' }}>
+                        {formatPrice(kpis.pendingBalanceUsd)}
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        background: 'var(--bg-surface)',
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: 'var(--radius-md)',
+                        padding: '1.25rem',
+                      }}
+                    >
+                      <span className="quick-fact-label">Seat Occupancy</span>
+                      <div className="price-num" style={{ fontSize: '1.6rem', marginTop: '0.3rem' }}>
+                        {kpis.occupancyRatePct}%
+                      </div>
+                    </div>
                   </div>
 
+                  {/* RECENT BOOKINGS TABLE */}
                   <div
                     style={{
                       background: 'var(--bg-surface)',
                       border: '1px solid var(--border-subtle)',
-                      borderRadius: 'var(--radius-lg)',
-                      padding: '1.35rem',
+                      borderRadius: 'var(--radius-md)',
+                      overflow: 'hidden',
                     }}
                   >
-                    <span className="quick-fact-label">Net Collected Cash Flow</span>
                     <div
-                      className="price-num"
-                      style={{ fontSize: '1.75rem', color: 'var(--color-pine)', marginTop: '0.25rem' }}
+                      style={{
+                        padding: '1rem 1.25rem',
+                        borderBottom: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
                     >
-                      {formatPrice(kpis.netCollectedUsd)}
+                      <h2 style={{ fontSize: '0.98rem', fontWeight: 700 }}>Recent Bookings</h2>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => setActiveTab('BOOKINGS')}
+                      >
+                        View All
+                      </button>
                     </div>
-                    <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
-                      Settled via Stripe, PayPal &amp; PayHere
-                    </span>
-                  </div>
-
-                  <div
-                    style={{
-                      background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
-                      borderRadius: 'var(--radius-lg)',
-                      padding: '1.35rem',
-                    }}
-                  >
-                    <span className="quick-fact-label">Scheduled 75% Installments</span>
-                    <div
-                      className="price-num"
-                      style={{ fontSize: '1.75rem', color: 'var(--text-primary)', marginTop: '0.25rem' }}
-                    >
-                      {formatPrice(kpis.pendingBalanceUsd)}
+                    <div style={{ overflowX: 'auto' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                        <thead>
+                          <tr>
+                            <th style={thStyle}>Reference</th>
+                            <th style={thStyle}>Guest</th>
+                            <th style={thStyle}>Tour</th>
+                            <th style={thStyle}>Date</th>
+                            <th style={thStyle}>Paid / Total</th>
+                            <th style={thStyle}>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {bookings.map((b) => (
+                            <tr key={b.bookingReference}>
+                              <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+                                {b.bookingReference}
+                              </td>
+                              <td style={cellStyle}>{b.leadTraveler.fullName}</td>
+                              <td style={cellStyle}>{b.tourTitle}</td>
+                              <td style={cellStyle}>{b.startDate}</td>
+                              <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)' }}>
+                                {formatPrice(b.amountPaidUsd)} / {formatPrice(b.totalUsd)}
+                              </td>
+                              <td style={cellStyle}>
+                                <span
+                                  style={{
+                                    fontSize: '0.72rem',
+                                    fontWeight: 700,
+                                    padding: '0.2rem 0.55rem',
+                                    borderRadius: '4px',
+                                    background:
+                                      b.status === 'CANCELLED_REFUNDED'
+                                        ? 'var(--color-coral-soft)'
+                                        : 'var(--color-pine-soft)',
+                                    color:
+                                      b.status === 'CANCELLED_REFUNDED'
+                                        ? 'var(--color-coral-hover)'
+                                        : 'var(--color-pine)',
+                                  }}
+                                >
+                                  {b.status}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
-                    <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
-                      Auto-charged 30 days prior to departure
-                    </span>
-                  </div>
-
-                  <div
-                    style={{
-                      background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
-                      borderRadius: 'var(--radius-lg)',
-                      padding: '1.35rem',
-                    }}
-                  >
-                    <span className="quick-fact-label">Fleet Departure Occupancy</span>
-                    <div
-                      className="price-num"
-                      style={{ fontSize: '1.75rem', color: 'var(--color-ocean)', marginTop: '0.25rem' }}
-                    >
-                      {kpis.occupancyRatePct}%
-                    </div>
-                    <span style={{ fontSize: '0.76rem', color: 'var(--color-pine)', fontWeight: 600 }}>
-                      All 6 flagship departures guaranteed
-                    </span>
                   </div>
                 </div>
+              )}
 
-                {/* GATEWAY RECONCILIATION & CONTENT ATTRIBUTION */}
+              {/* 2. BOOKINGS & REFUNDS */}
+              {activeTab === 'BOOKINGS' && (
+                <div
+                  style={{
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: 'var(--radius-md)',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                      <thead>
+                        <tr>
+                          <th style={thStyle}>Reference</th>
+                          <th style={thStyle}>Guest &amp; Contact</th>
+                          <th style={thStyle}>Tour &amp; Departure</th>
+                          <th style={thStyle}>Gateway</th>
+                          <th style={thStyle}>Paid / Total</th>
+                          <th style={thStyle}>Status</th>
+                          <th style={thStyle}>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {bookings.map((b) => (
+                          <tr key={b.bookingReference}>
+                            <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+                              <Link
+                                href={`/bookings/${b.bookingReference}`}
+                                style={{ color: 'var(--color-ocean)' }}
+                              >
+                                {b.bookingReference}
+                              </Link>
+                            </td>
+                            <td style={cellStyle}>
+                              <div style={{ fontWeight: 600 }}>{b.leadTraveler.fullName}</div>
+                              <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                                {b.leadTraveler.email} • {b.leadTraveler.phone}
+                              </div>
+                            </td>
+                            <td style={cellStyle}>
+                              <div style={{ fontWeight: 600 }}>{b.tourTitle}</div>
+                              <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                                {b.startDate} • {b.adults} Adults
+                              </div>
+                            </td>
+                            <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>
+                              {b.paymentGateway}
+                            </td>
+                            <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)' }}>
+                              <div>{formatPrice(b.amountPaidUsd)}</div>
+                              {b.balanceDueUsd > 0 && (
+                                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                                  Due: {formatPrice(b.balanceDueUsd)}
+                                </div>
+                              )}
+                            </td>
+                            <td style={cellStyle}>
+                              <span
+                                style={{
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  padding: '0.2rem 0.55rem',
+                                  borderRadius: '4px',
+                                  background:
+                                    b.status === 'CANCELLED_REFUNDED'
+                                      ? 'var(--color-coral-soft)'
+                                      : 'var(--color-pine-soft)',
+                                  color:
+                                    b.status === 'CANCELLED_REFUNDED'
+                                      ? 'var(--color-coral-hover)'
+                                      : 'var(--color-pine)',
+                                }}
+                              >
+                                {b.status}
+                              </span>
+                            </td>
+                            <td style={cellStyle}>
+                              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                                {b.balanceDueUsd > 0 && b.status !== 'CANCELLED_REFUNDED' && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-ocean btn-sm"
+                                    style={{ padding: '0.3rem 0.6rem', fontSize: '0.75rem' }}
+                                    onClick={() =>
+                                      handleBookingAction('SETTLE_BALANCE', b.bookingReference)
+                                    }
+                                  >
+                                    Collect Balance
+                                  </button>
+                                )}
+                                {b.status !== 'CHECKED_IN' && b.status !== 'CANCELLED_REFUNDED' && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-outline btn-sm"
+                                    style={{ padding: '0.3rem 0.6rem', fontSize: '0.75rem' }}
+                                    onClick={() => handleBookingAction('CHECK_IN', b.bookingReference)}
+                                  >
+                                    Check In
+                                  </button>
+                                )}
+                                {b.status !== 'CANCELLED_REFUNDED' && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-outline btn-sm"
+                                    style={{
+                                      padding: '0.3rem 0.6rem',
+                                      fontSize: '0.75rem',
+                                      color: 'var(--color-coral-hover)',
+                                    }}
+                                    onClick={() => handleBookingAction('REFUND', b.bookingReference)}
+                                  >
+                                    Refund
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* 3. CHECK-IN SCANNER */}
+              {activeTab === 'SCANNER' && (
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
                     gap: '1.5rem',
                   }}
                 >
@@ -605,896 +633,382 @@ export default function AdminBackOfficePage() {
                     style={{
                       background: 'var(--bg-surface)',
                       border: '1px solid var(--border-subtle)',
-                      borderRadius: 'var(--radius-lg)',
-                      padding: '1.6rem',
+                      borderRadius: 'var(--radius-md)',
+                      padding: '1.5rem',
                     }}
                   >
-                    <span className="eyebrow">Financial Orchestration</span>
-                    <h2 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '1rem' }}>
-                      Payment Gateway Reconciliation
+                    <h2 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.75rem' }}>
+                      Verify E-Voucher Reference
                     </h2>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', fontSize: '0.88rem' }}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          padding: '0.8rem',
-                          background: 'var(--bg-canvas)',
-                          borderRadius: 'var(--radius-sm)',
-                        }}
-                      >
-                        <div>
-                          <strong>Stripe Global (Cards, Apple Pay, Klarna)</strong>
-                          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                            Webhook `/api/webhooks/stripe` • 3DS2 SCA Active
-                          </div>
-                        </div>
-                        <span style={{ color: 'var(--color-pine)', fontWeight: 700 }}>
-                          ● Operational
-                        </span>
-                      </div>
+                    <form onSubmit={handleQrLookup} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+                      <input
+                        type="text"
+                        className="form-input"
+                        value={scanInput}
+                        onChange={(e) => setScanInput(e.target.value)}
+                        placeholder="e.g. TJ-2026-84920"
+                        style={{ fontFamily: 'var(--font-mono)' }}
+                      />
+                      <button type="submit" className="btn btn-ocean btn-sm">
+                        Lookup
+                      </button>
+                    </form>
 
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          padding: '0.8rem',
-                          background: 'var(--bg-canvas)',
-                          borderRadius: 'var(--radius-sm)',
-                        }}
-                      >
-                        <div>
-                          <strong>PayPal Commerce Platform</strong>
-                          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                            Express Wallet &amp; Pay in 4 Installments
-                          </div>
-                        </div>
-                        <span style={{ color: 'var(--color-pine)', fontWeight: 700 }}>
-                          ● Operational
-                        </span>
-                      </div>
-
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          padding: '0.8rem',
-                          background: 'var(--bg-canvas)',
-                          borderRadius: 'var(--radius-sm)',
-                        }}
-                      >
-                        <div>
-                          <strong>PayHere Regional Adapter (LKR / Multi-Currency)</strong>
-                          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                            South Asia Cards, LankaQR &amp; IPG Callback
-                          </div>
-                        </div>
-                        <span style={{ color: 'var(--color-pine)', fontWeight: 700 }}>
-                          ● Operational
-                        </span>
-                      </div>
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      {bookings.map((b) => (
+                        <button
+                          key={b.bookingReference}
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ fontFamily: 'var(--font-mono)', fontSize: '0.76rem' }}
+                          onClick={() => {
+                            setScanInput(b.bookingReference);
+                            setScannedBooking(b);
+                          }}
+                        >
+                          {b.bookingReference}
+                        </button>
+                      ))}
                     </div>
+                  </div>
+
+                  {scannedBooking && (
+                    <div
+                      style={{
+                        background: 'var(--bg-surface)',
+                        border: '1px solid var(--border-strong)',
+                        borderRadius: 'var(--radius-md)',
+                        padding: '1.5rem',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: '1rem',
+                      }}
+                    >
+                      <div>
+                        <div
+                          style={{
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: '0.78rem',
+                            color: 'var(--color-ocean)',
+                            fontWeight: 700,
+                          }}
+                        >
+                          {scannedBooking.bookingReference} • {scannedBooking.status}
+                        </div>
+                        <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginTop: '0.25rem' }}>
+                          {scannedBooking.leadTraveler.fullName} ({scannedBooking.adults} Adults)
+                        </h3>
+                        <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
+                          {scannedBooking.tourTitle} • Departure: {scannedBooking.startDate}
+                        </p>
+                        <p style={{ fontSize: '0.82rem', marginTop: '0.5rem' }}>
+                          Pickup: <strong>{scannedBooking.leadTraveler.pickupLocation}</strong>
+                        </p>
+                      </div>
+
+                      {scannedBooking.status !== 'CHECKED_IN' && scannedBooking.status !== 'CANCELLED_REFUNDED' ? (
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() =>
+                            handleBookingAction('CHECK_IN', scannedBooking.bookingReference)
+                          }
+                        >
+                          Confirm Boarding Check-In
+                        </button>
+                      ) : (
+                        <div
+                          style={{
+                            fontSize: '0.82rem',
+                            fontWeight: 700,
+                            color: 'var(--color-pine)',
+                          }}
+                        >
+                          Status: {scannedBooking.status}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 4. TOURS & INVENTORY */}
+              {activeTab === 'TOURS' && (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 340px',
+                    gap: '1.5rem',
+                    alignItems: 'start',
+                  }}
+                >
+                  <div
+                    style={{
+                      background: 'var(--bg-surface)',
+                      border: '1px solid var(--border-subtle)',
+                      borderRadius: 'var(--radius-md)',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                      <thead>
+                        <tr>
+                          <th style={thStyle}>Tour Title</th>
+                          <th style={thStyle}>Country</th>
+                          <th style={thStyle}>Duration</th>
+                          <th style={thStyle}>Base Price</th>
+                          <th style={thStyle}>Next Departure Capacity</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {catalogTours.map((t) => {
+                          const dep = t.departures[0];
+                          const pct = dep ? Math.round((dep.bookedSeats / dep.totalCapacity) * 100) : 0;
+                          return (
+                            <tr key={t.id}>
+                              <td style={{ ...cellStyle, fontWeight: 600 }}>
+                                <Link href={`/tours/${t.slug}`} style={{ color: 'var(--color-ocean)' }}>
+                                  {t.title}
+                                </Link>
+                              </td>
+                              <td style={cellStyle}>{t.country}</td>
+                              <td style={cellStyle}>{t.durationLabel}</td>
+                              <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+                                {formatPrice(t.basePriceUsd)}
+                              </td>
+                              <td style={cellStyle}>
+                                {dep ? (
+                                  <div style={{ fontSize: '0.78rem', fontFamily: 'var(--font-mono)' }}>
+                                    {dep.bookedSeats}/{dep.totalCapacity} seats ({pct}%)
+                                  </div>
+                                ) : (
+                                  'N/A'
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
 
                   <div
                     style={{
                       background: 'var(--bg-surface)',
                       border: '1px solid var(--border-subtle)',
-                      borderRadius: 'var(--radius-lg)',
-                      padding: '1.6rem',
+                      borderRadius: 'var(--radius-md)',
+                      padding: '1.35rem',
                     }}
                   >
-                    <span className="eyebrow">Content-to-Commerce Attribution</span>
-                    <h2 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '1rem' }}>
-                      Top Converting Blog Guides → Tours
+                    <h2 style={{ fontSize: '0.98rem', fontWeight: 700, marginBottom: '1rem' }}>
+                      Add New Tour
                     </h2>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.86rem' }}>
-                      {BLOG_POSTS.map((post) => (
-                        <div
-                          key={post.id}
-                          style={{
-                            padding: '0.8rem',
-                            background: 'var(--bg-canvas)',
-                            borderRadius: 'var(--radius-sm)',
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: '1rem',
-                          }}
-                        >
-                          <div>
-                            <div style={{ fontWeight: 700 }}>{post.title}</div>
-                            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                              Embedded Tour: <code>{post.embeddedTourSlug}</code>
-                            </div>
-                          </div>
-                          <span
-                            style={{
-                              fontFamily: 'var(--font-mono)',
-                              fontSize: '0.76rem',
-                              fontWeight: 700,
-                              color: 'var(--color-ocean)',
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
-                            4.8% CTR → Book
-                          </span>
+                    <form onSubmit={handleCreateNewTour}>
+                      <div className="form-group">
+                        <label className="form-label">Title</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={newTourTitle}
+                          onChange={(e) => setNewTourTitle(e.target.value)}
+                          placeholder="e.g. Yala Safari & Galle Fort"
+                          required
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label">Country</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={newTourCountry}
+                          onChange={(e) => setNewTourCountry(e.target.value)}
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label">Region</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={newTourRegion}
+                          onChange={(e) => setNewTourRegion(e.target.value)}
+                        />
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div className="form-group">
+                          <label className="form-label">Days</label>
+                          <input
+                            type="number"
+                            min={1}
+                            className="form-input"
+                            value={newTourDays}
+                            onChange={(e) => setNewTourDays(Number(e.target.value))}
+                          />
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* TAB 2: BOOKINGS, BALANCE COLLECTION & REFUND DESK */}
-            {activeTab === 'BOOKINGS' && (
-              <div
-                style={{
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 'var(--radius-lg)',
-                  padding: '1.75rem',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '1.25rem',
-                    flexWrap: 'wrap',
-                    gap: '1rem',
-                  }}
-                >
-                  <div>
-                    <span className="eyebrow">Reservation Ledger</span>
-                    <h2 style={{ fontSize: '1.4rem', fontWeight: 800 }}>
-                      All Bookings, Installments &amp; Refund Controls
-                    </h2>
-                  </div>
-                  <Link href="/tours" className="btn btn-ocean btn-sm">
-                    + Create Manual Concierge Booking
-                  </Link>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  {bookings.map((b) => (
-                    <div
-                      key={b.bookingReference}
-                      style={{
-                        border: '1px solid var(--border-strong)',
-                        borderRadius: 'var(--radius-md)',
-                        padding: '1.25rem',
-                        background: 'var(--bg-canvas)',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: '1.25rem',
-                      }}
-                    >
-                      <div>
-                        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.35rem' }}>
-                          <Link
-                            href={`/bookings/${b.bookingReference}`}
-                            style={{
-                              fontFamily: 'var(--font-mono)',
-                              fontWeight: 800,
-                              color: 'var(--color-ocean)',
-                            }}
-                          >
-                            {b.bookingReference}
-                          </Link>
-                          <span
-                            style={{
-                              fontSize: '0.72rem',
-                              fontWeight: 700,
-                              padding: '0.15rem 0.55rem',
-                              borderRadius: '99px',
-                              background:
-                                b.status === 'CANCELLED_REFUNDED'
-                                  ? 'var(--color-coral-soft)'
-                                  : 'var(--color-pine-soft)',
-                              color:
-                                b.status === 'CANCELLED_REFUNDED'
-                                  ? 'var(--color-coral-hover)'
-                                  : 'var(--color-pine)',
-                            }}
-                          >
-                            {b.status}
-                          </span>
-                          <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                            Gateway: {b.paymentGateway} ({b.transactionId})
-                          </span>
-                        </div>
-
-                        <h3 style={{ fontSize: '1.05rem', fontWeight: 800 }}>{b.tourTitle}</h3>
-                        <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                          👤 <strong>{b.leadTraveler.fullName}</strong> ({b.leadTraveler.email} •{' '}
-                          {b.leadTraveler.phone}) • 📅 {b.startDate} ({b.adults}A, {b.children}C)
-                        </div>
-                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
-                          📍 Pickup: {b.leadTraveler.pickupLocation} • Notes:{' '}
-                          {b.leadTraveler.dietaryOrMedicalNotes}
+                        <div className="form-group">
+                          <label className="form-label">Price (USD)</label>
+                          <input
+                            type="number"
+                            min={50}
+                            className="form-input"
+                            value={newTourPrice}
+                            onChange={(e) => setNewTourPrice(Number(e.target.value))}
+                          />
                         </div>
                       </div>
-
-                      <div style={{ textAlign: 'right' }}>
-                        <div className="price-num" style={{ fontSize: '1.15rem' }}>
-                          Paid: {formatPrice(b.amountPaidUsd)} / {formatPrice(b.totalUsd)}
-                        </div>
-                        {b.balanceDueUsd > 0 && (
-                          <div style={{ fontSize: '0.78rem', color: 'var(--color-coral-hover)', fontWeight: 700 }}>
-                            Balance Due: {formatPrice(b.balanceDueUsd)} ({b.balanceDueDate})
-                          </div>
-                        )}
-
-                        <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.65rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                          {b.balanceDueUsd > 0 && b.status !== 'CANCELLED_REFUNDED' && (
-                            <button
-                              type="button"
-                              className="btn btn-ocean btn-sm"
-                              onClick={() => handleBookingAction('SETTLE_BALANCE', b.bookingReference)}
-                            >
-                              Collect Balance
-                            </button>
-                          )}
-                          {b.status !== 'CHECKED_IN' && b.status !== 'CANCELLED_REFUNDED' && (
-                            <button
-                              type="button"
-                              className="btn btn-outline btn-sm"
-                              onClick={() => handleBookingAction('CHECK_IN', b.bookingReference)}
-                            >
-                              ✓ Check-In Guest
-                            </button>
-                          )}
-                          {b.status !== 'CANCELLED_REFUNDED' && (
-                            <button
-                              type="button"
-                              className="btn btn-outline btn-sm"
-                              style={{ color: 'var(--color-coral-hover)' }}
-                              onClick={() => handleBookingAction('REFUND', b.bookingReference)}
-                            >
-                              100% Refund
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* TAB 3: MOBILE GUIDE QR VOUCHER CHECK-IN SCANNER */}
-            {activeTab === 'SCANNER' && (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-                  gap: '1.75rem',
-                }}
-              >
-                <div
-                  style={{
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: '1.75rem',
-                  }}
-                >
-                  <span className="eyebrow">Field Guide Boarding Tool</span>
-                  <h2 style={{ fontSize: '1.35rem', fontWeight: 800, marginBottom: '0.5rem' }}>
-                    QR E-Voucher Check-In Scanner
-                  </h2>
-                  <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
-                    Scan a traveler’s QR boarding pass or enter their reference code (`TJ-2026-84920`
-                    or `TJ-2026-91044`) to verify payment &amp; mark attendance.
-                  </p>
-
-                  <form onSubmit={handleQrLookup} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-                    <input
-                      id="qr-scanner-input"
-                      type="text"
-                      className="form-input"
-                      style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}
-                      value={scanInput}
-                      onChange={(e) => setScanInput(e.target.value)}
-                      placeholder="TJ-2026-84920"
-                    />
-                    <button type="submit" className="btn btn-ocean">
-                      Verify QR
-                    </button>
-                  </form>
-
-                  <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-                    {bookings.map((b) => (
-                      <button
-                        key={b.bookingReference}
-                        type="button"
-                        onClick={() => {
-                          setScanInput(b.bookingReference);
-                          setScannedBooking(b);
-                        }}
-                        style={{
-                          fontFamily: 'var(--font-mono)',
-                          fontSize: '0.75rem',
-                          padding: '0.25rem 0.6rem',
-                          borderRadius: '4px',
-                          border: '1px solid var(--border-strong)',
-                          background: 'var(--bg-canvas)',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Scan {b.bookingReference}
+                      <button type="submit" className="btn btn-ocean btn-sm" style={{ width: '100%' }}>
+                        Publish Tour
                       </button>
-                    ))}
+                    </form>
                   </div>
-
-                  {scanFeedback && (
-                    <div
-                      style={{
-                        marginTop: '1rem',
-                        fontSize: '0.84rem',
-                        fontWeight: 700,
-                        color: 'var(--color-pine)',
-                      }}
-                    >
-                      {scanFeedback}
-                    </div>
-                  )}
                 </div>
+              )}
 
-                {scannedBooking && (
-                  <div
-                    style={{
-                      background: 'var(--bg-surface)',
-                      border: '2px solid var(--color-ocean)',
-                      borderRadius: 'var(--radius-lg)',
-                      padding: '1.75rem',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                      <span
-                        style={{
-                          fontFamily: 'var(--font-mono)',
-                          fontWeight: 800,
-                          color: 'var(--color-ocean)',
-                        }}
-                      >
-                        {scannedBooking.bookingReference}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          padding: '0.2rem 0.65rem',
-                          borderRadius: '99px',
-                          background: 'var(--color-pine-soft)',
-                          color: 'var(--color-pine)',
-                        }}
-                      >
-                        ● {scannedBooking.status}
-                      </span>
-                    </div>
-
-                    <h3 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: '0.5rem' }}>
-                      {scannedBooking.leadTraveler.fullName} ({scannedBooking.adults} Adults)
-                    </h3>
-                    <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
-                      {scannedBooking.tourTitle} • Departure: <strong>{scannedBooking.startDate}</strong>
-                    </p>
-
-                    <div
-                      style={{
-                        background: 'var(--bg-canvas)',
-                        padding: '0.9rem',
-                        borderRadius: 'var(--radius-sm)',
-                        fontSize: '0.84rem',
-                        marginBottom: '1.15rem',
-                      }}
-                    >
-                      <div>
-                        <strong>Pickup:</strong> {scannedBooking.leadTraveler.pickupLocation}
-                      </div>
-                      <div>
-                        <strong>Dietary / Medical:</strong>{' '}
-                        {scannedBooking.leadTraveler.dietaryOrMedicalNotes}
-                      </div>
-                      <div>
-                        <strong>Paid:</strong> {formatPrice(scannedBooking.amountPaidUsd)} /{' '}
-                        {formatPrice(scannedBooking.totalUsd)}
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      id="confirm-guide-checkin-btn"
-                      className="btn btn-primary"
-                      style={{ width: '100%' }}
-                      onClick={() =>
-                        handleBookingAction('CHECK_IN', scannedBooking.bookingReference)
-                      }
-                    >
-                      {scannedBooking.status === 'CHECKED_IN'
-                        ? `✓ Checked In (${scannedBooking.checkedInAt?.slice(0, 16) || 'Verified'})`
-                        : '✓ Mark Passenger Checked-In at Meeting Point'}
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* TAB 4: TOURS & CAPACITY MANAGER + NEW TOUR CREATOR */}
-            {activeTab === 'TOURS' && (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1.3fr 1fr',
-                  gap: '1.75rem',
-                  alignItems: 'start',
-                }}
-              >
+              {/* 5. SEO & FEEDS */}
+              {activeTab === 'SEO_CMS' && (
                 <div
                   style={{
                     background: 'var(--bg-surface)',
                     border: '1px solid var(--border-subtle)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: '1.6rem',
+                    borderRadius: 'var(--radius-md)',
+                    overflow: 'hidden',
                   }}
                 >
-                  <span className="eyebrow">Inventory &amp; Departure Timeline</span>
-                  <h2 style={{ fontSize: '1.35rem', fontWeight: 800, marginBottom: '1.15rem' }}>
-                    Active Curated Tours ({catalogTours.length})
-                  </h2>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    {catalogTours.map((t) => {
-                      const dep = t.departures[0];
-                      const pct = dep
-                        ? Math.round((dep.bookedSeats / dep.totalCapacity) * 100)
-                        : 50;
-                      return (
-                        <div
-                          key={t.id}
-                          style={{
-                            padding: '1rem',
-                            border: '1px solid var(--border-subtle)',
-                            borderRadius: 'var(--radius-md)',
-                            background: 'var(--bg-canvas)',
-                          }}
-                        >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}>
-                            <div>
-                              <span
-                                style={{
-                                  fontSize: '0.72rem',
-                                  fontWeight: 700,
-                                  color: 'var(--color-ocean)',
-                                  textTransform: 'uppercase',
-                                }}
-                              >
-                                {t.country} • {t.durationLabel}
-                              </span>
-                              <h3 style={{ fontSize: '1rem', fontWeight: 800 }}>
-                                <Link href={`/tours/${t.slug}`}>{t.title}</Link>
-                              </h3>
-                            </div>
-                            <span className="price-num" style={{ fontSize: '1.05rem' }}>
-                              {formatPrice(t.basePriceUsd)}
-                            </span>
-                          </div>
-
-                          {dep && (
-                            <div style={{ marginTop: '0.75rem' }}>
-                              <div
-                                style={{
-                                  display: 'flex',
-                                  justifyContent: 'space-between',
-                                  fontSize: '0.76rem',
-                                  marginBottom: '0.25rem',
-                                }}
-                              >
-                                <span>
-                                  Next Departure: <strong>{dep.startDate}</strong> (Guide:{' '}
-                                  {dep.guideName})
-                                </span>
-                                <strong>
-                                  {dep.bookedSeats}/{dep.totalCapacity} seats booked ({pct}%)
-                                </strong>
-                              </div>
-                              <div
-                                style={{
-                                  height: '8px',
-                                  background: 'var(--border-strong)',
-                                  borderRadius: '99px',
-                                  overflow: 'hidden',
-                                }}
-                              >
-                                <div
-                                  style={{
-                                    width: `${pct}%`,
-                                    height: '100%',
-                                    background:
-                                      pct >= 75 ? 'var(--color-coral)' : 'var(--color-ocean)',
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* CREATE NEW TOUR FORM */}
-                <form
-                  onSubmit={handleCreateNewTour}
-                  style={{
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border-strong)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: '1.6rem',
-                  }}
-                >
-                  <span className="eyebrow">Catalog Builder</span>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '1rem' }}>
-                    + Launch New Curated Tour
-                  </h3>
-
-                  <div className="form-group">
-                    <label htmlFor="new-tour-title" className="form-label">
-                      Expedition Title *
-                    </label>
-                    <input
-                      id="new-tour-title"
-                      type="text"
-                      required
-                      className="form-input"
-                      placeholder="e.g., Yala Leopard Safari & Galle Fort Heritage Escape"
-                      value={newTourTitle}
-                      onChange={(e) => setNewTourTitle(e.target.value)}
-                    />
-                  </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                    <div className="form-group">
-                      <label htmlFor="new-tour-country" className="form-label">
-                        Country
-                      </label>
-                      <input
-                        id="new-tour-country"
-                        type="text"
-                        className="form-input"
-                        value={newTourCountry}
-                        onChange={(e) => setNewTourCountry(e.target.value)}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label htmlFor="new-tour-region" className="form-label">
-                        Region
-                      </label>
-                      <input
-                        id="new-tour-region"
-                        type="text"
-                        className="form-input"
-                        value={newTourRegion}
-                        onChange={(e) => setNewTourRegion(e.target.value)}
-                      />
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                    <div className="form-group">
-                      <label htmlFor="new-tour-days" className="form-label">
-                        Duration (Days)
-                      </label>
-                      <input
-                        id="new-tour-days"
-                        type="number"
-                        min={1}
-                        max={21}
-                        className="form-input"
-                        value={newTourDays}
-                        onChange={(e) => setNewTourDays(Number(e.target.value))}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label htmlFor="new-tour-price" className="form-label">
-                        Base Adult Price (USD)
-                      </label>
-                      <input
-                        id="new-tour-price"
-                        type="number"
-                        min={50}
-                        className="form-input"
-                        value={newTourPrice}
-                        onChange={(e) => setNewTourPrice(Number(e.target.value))}
-                      />
-                    </div>
-                  </div>
-
-                  {tourCreateFeedback && (
-                    <div
-                      style={{
-                        marginBottom: '0.85rem',
-                        fontSize: '0.84rem',
-                        fontWeight: 700,
-                        color: 'var(--color-pine)',
-                      }}
-                    >
-                      {tourCreateFeedback}
-                    </div>
-                  )}
-
-                  <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-                    Publish Tour &amp; Generate TouristTrip Schema →
-                  </button>
-                </form>
-              </div>
-            )}
-
-            {/* TAB 5: EDITORIAL CMS & LIVE SEO / JSON-LD SCHEMA AUDITOR */}
-            {activeTab === 'SEO_CMS' && (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
-                  gap: '1.75rem',
-                }}
-              >
-                <div
-                  style={{
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: '1.6rem',
-                  }}
-                >
-                  <span className="eyebrow">Technical SEO &amp; GEO Health</span>
-                  <h2 style={{ fontSize: '1.35rem', fontWeight: 800, marginBottom: '1rem' }}>
-                    Automated Structured Data &amp; Feed Auditor
-                  </h2>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.86rem' }}>
-                    {[
-                      {
-                        name: 'Schema.org TravelAgency + Organization Graph',
-                        route: 'Global RootLayout (<head>)',
-                        status: 'PASS (100%)',
-                      },
-                      {
-                        name: 'TouristTrip + Product + AggregateRating + FAQPage',
-                        route: '/tours/[slug] (All 6 Tour Pages)',
-                        status: 'PASS (Rich Results Eligible)',
-                      },
-                      {
-                        name: 'Article + Author Credentials (E-E-A-T) + FAQPage',
-                        route: '/blog/[slug] (Compass Journal)',
-                        status: 'PASS (AI Citation Ready)',
-                      },
-                      {
-                        name: 'Google Things to Do (GTTD) 0%-Commission Feed',
-                        route: '/api/feeds/google-things-to-do',
-                        status: 'LIVE JSON FEED',
-                      },
-                      {
-                        name: 'Dynamic XML Sitemap & Robots Index',
-                        route: '/sitemap.xml & /robots.txt',
-                        status: 'INDEXED (19 Canonical URLs)',
-                      },
-                    ].map((item, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          padding: '0.85rem',
-                          background: 'var(--bg-canvas)',
-                          borderRadius: 'var(--radius-sm)',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '1rem',
-                        }}
-                      >
-                        <div>
-                          <div style={{ fontWeight: 700 }}>{item.name}</div>
-                          <code style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                            {item.route}
-                          </code>
-                        </div>
-                        <span
-                          style={{
-                            fontSize: '0.72rem',
-                            fontWeight: 700,
-                            background: 'var(--color-pine-soft)',
-                            color: 'var(--color-pine)',
-                            padding: '0.2rem 0.55rem',
-                            borderRadius: '99px',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          ✓ {item.status}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: '1.6rem',
-                  }}
-                >
-                  <span className="eyebrow">Destination &amp; Blog CMS</span>
-                  <h2 style={{ fontSize: '1.35rem', fontWeight: 800, marginBottom: '1rem' }}>
-                    Published Destination Hubs ({DESTINATIONS.length}) &amp; Articles ({BLOG_POSTS.length})
-                  </h2>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.86rem' }}>
-                    {DESTINATIONS.map((d) => (
-                      <div
-                        key={d.id}
-                        style={{
-                          padding: '0.8rem',
-                          border: '1px solid var(--border-subtle)',
-                          borderRadius: 'var(--radius-sm)',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                        }}
-                      >
-                        <div>
-                          <strong>{d.name}</strong> ({d.country})
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                            Seasonal Matrix: {d.seasonalMatrix.length} seasons • {d.insiderTips.length}{' '}
-                            Curator Tips
-                          </div>
-                        </div>
-                        <Link
-                          href={`/destinations/${d.slug}`}
-                          className="btn btn-outline btn-sm"
-                        >
-                          View Hub
-                        </Link>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* TAB 6: USERS, GOOGLE OAUTH & EMAIL/PHONE OTP REGISTRY */}
-            {activeTab === 'USERS' && (
-              <div
-                style={{
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 'var(--radius-lg)',
-                  padding: '1.75rem',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '1.25rem',
-                    flexWrap: 'wrap',
-                    gap: '1rem',
-                  }}
-                >
-                  <div>
-                    <span className="eyebrow">Identity &amp; Access Management (IAM)</span>
-                    <h2 style={{ fontSize: '1.4rem', fontWeight: 800 }}>
-                      Users, Google OAuth &amp; Email/Phone OTP Verification Registry
-                    </h2>
-                  </div>
-                  <Link href="/auth" className="btn btn-primary btn-sm">
-                    + Test Google Login / OTP Verification
-                  </Link>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-                  {users.map((u) => (
-                    <div
-                      key={u.id}
-                      style={{
-                        padding: '1.15rem',
-                        border: '1px solid var(--border-strong)',
-                        borderRadius: 'var(--radius-md)',
-                        background: 'var(--bg-canvas)',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: '1rem',
-                      }}
-                    >
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                          <strong style={{ fontSize: '1.02rem' }}>{u.fullName}</strong>
-                          <span
-                            style={{
-                              fontFamily: 'var(--font-mono)',
-                              fontSize: '0.72rem',
-                              padding: '0.15rem 0.5rem',
-                              borderRadius: '4px',
-                              background: 'var(--color-ocean-soft)',
-                              color: 'var(--color-ocean)',
-                              fontWeight: 700,
-                            }}
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <thead>
+                      <tr>
+                        <th style={thStyle}>Resource / Feed</th>
+                        <th style={thStyle}>Coverage</th>
+                        <th style={thStyle}>Status</th>
+                        <th style={thStyle}>Endpoint</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td style={{ ...cellStyle, fontWeight: 600 }}>Tour JSON-LD (Product + TouristTrip)</td>
+                        <td style={cellStyle}>{TOURS.length} Tours</td>
+                        <td style={{ ...cellStyle, color: 'var(--color-pine)', fontWeight: 700 }}>Active</td>
+                        <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>
+                          /tours/[slug]
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style={{ ...cellStyle, fontWeight: 600 }}>Destination Guides</td>
+                        <td style={cellStyle}>{DESTINATIONS.length} Hubs</td>
+                        <td style={{ ...cellStyle, color: 'var(--color-pine)', fontWeight: 700 }}>Active</td>
+                        <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>
+                          /destinations/[slug]
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style={{ ...cellStyle, fontWeight: 600 }}>Editorial Blog Posts</td>
+                        <td style={cellStyle}>{BLOG_POSTS.length} Articles</td>
+                        <td style={{ ...cellStyle, color: 'var(--color-pine)', fontWeight: 700 }}>Active</td>
+                        <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>
+                          /blog/[slug]
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style={{ ...cellStyle, fontWeight: 600 }}>Google Things to Do Feed</td>
+                        <td style={cellStyle}>All Products</td>
+                        <td style={{ ...cellStyle, color: 'var(--color-pine)', fontWeight: 700 }}>Active</td>
+                        <td style={cellStyle}>
+                          <a
+                            href="/api/feeds/google-things-to-do"
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{ color: 'var(--color-ocean)', fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}
                           >
+                            /api/feeds/google-things-to-do
+                          </a>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style={{ ...cellStyle, fontWeight: 600 }}>XML Sitemap</td>
+                        <td style={cellStyle}>All Public Routes</td>
+                        <td style={{ ...cellStyle, color: 'var(--color-pine)', fontWeight: 700 }}>Active</td>
+                        <td style={cellStyle}>
+                          <a
+                            href="/sitemap.xml"
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{ color: 'var(--color-ocean)', fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}
+                          >
+                            /sitemap.xml
+                          </a>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* 6. USERS & ROLES */}
+              {activeTab === 'USERS' && (
+                <div
+                  style={{
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: 'var(--radius-md)',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <thead>
+                      <tr>
+                        <th style={thStyle}>Name</th>
+                        <th style={thStyle}>Email</th>
+                        <th style={thStyle}>Phone</th>
+                        <th style={thStyle}>Auth Provider</th>
+                        <th style={thStyle}>Verification</th>
+                        <th style={thStyle}>Role</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {users.map((u) => (
+                        <tr key={u.id}>
+                          <td style={{ ...cellStyle, fontWeight: 600 }}>{u.fullName}</td>
+                          <td style={cellStyle}>{u.email}</td>
+                          <td style={cellStyle}>{u.phone || '—'}</td>
+                          <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>
                             {u.authProvider}
-                          </span>
-                          <span
-                            style={{
-                              fontSize: '0.74rem',
-                              fontWeight: 700,
-                              padding: '0.15rem 0.55rem',
-                              borderRadius: '99px',
-                              background: u.emailVerified
-                                ? 'var(--color-pine-soft)'
-                                : 'var(--color-coral-soft)',
-                              color: u.emailVerified
-                                ? 'var(--color-pine)'
-                                : 'var(--color-coral-hover)',
-                            }}
-                          >
-                            {u.emailVerified ? '✓ Email Verified' : '⚠ Email Pending'}
-                          </span>
-                          <span
-                            style={{
-                              fontSize: '0.74rem',
-                              fontWeight: 700,
-                              padding: '0.15rem 0.55rem',
-                              borderRadius: '99px',
-                              background: u.phoneVerified
-                                ? 'var(--color-pine-soft)'
-                                : 'var(--color-coral-soft)',
-                              color: u.phoneVerified
-                                ? 'var(--color-pine)'
-                                : 'var(--color-coral-hover)',
-                            }}
-                          >
-                            {u.phoneVerified
-                              ? `✓ Phone Verified (${u.phone})`
-                              : `⚠ Phone Unverified (${u.phone || 'None'})`}
-                          </span>
-                        </div>
-                        <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-                          {u.email} • Last Login: {u.lastLoginAt.slice(0, 16).replace('T', ' ')}
-                        </div>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <label
-                          htmlFor={`role-select-${u.id}`}
-                          style={{ fontSize: '0.78rem', fontWeight: 700 }}
-                        >
-                          RBAC Role:
-                        </label>
-                        <select
-                          id={`role-select-${u.id}`}
-                          className="form-select"
-                          style={{ width: '165px', padding: '0.4rem 0.6rem', fontSize: '0.82rem' }}
-                          value={u.role}
-                          onChange={(e) => handleRoleUpdate(u.email, e.target.value as UserRole)}
-                        >
-                          <option value="SUPER_ADMIN">SUPER_ADMIN</option>
-                          <option value="TOUR_MANAGER">TOUR_MANAGER</option>
-                          <option value="CONTENT_EDITOR">CONTENT_EDITOR</option>
-                          <option value="TOUR_GUIDE">TOUR_GUIDE</option>
-                          <option value="TRAVELER">TRAVELER</option>
-                        </select>
-                      </div>
-                    </div>
-                  ))}
+                          </td>
+                          <td style={cellStyle}>
+                            <span
+                              style={{
+                                fontSize: '0.74rem',
+                                fontWeight: 600,
+                                color:
+                                  u.emailVerified && u.phoneVerified
+                                    ? 'var(--color-pine)'
+                                    : 'var(--text-secondary)',
+                              }}
+                            >
+                              Email: {u.emailVerified ? 'Verified' : 'Pending'} • Phone:{' '}
+                              {u.phoneVerified ? 'Verified' : 'Pending'}
+                            </span>
+                          </td>
+                          <td style={cellStyle}>
+                            <select
+                              aria-label={`Role for ${u.fullName}`}
+                              className="form-select"
+                              style={{ width: '175px', padding: '0.35rem 2.2rem 0.35rem 0.65rem', fontSize: '0.8rem' }}
+                              value={u.role}
+                              onChange={(e) => handleRoleUpdate(u.email, e.target.value as UserRole)}
+                            >
+                              <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                              <option value="TOUR_MANAGER">TOUR_MANAGER</option>
+                              <option value="CONTENT_EDITOR">CONTENT_EDITOR</option>
+                              <option value="TOUR_GUIDE">TOUR_GUIDE</option>
+                              <option value="TRAVELER">TRAVELER</option>
+                            </select>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              </div>
-            )}
+              )}
             </>
           )}
         </div>

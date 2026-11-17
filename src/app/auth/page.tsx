@@ -556,7 +556,7 @@ export default function AuthAndVerificationPage() {
                   marginBottom: '1rem',
                 }}
               >
-                📧 <strong>Simulated Email Inbox:</strong> Your TravelJob verification code is{' '}
+                <strong>Simulated Email Inbox:</strong> Your TravelJob verification code is{' '}
                 <code
                   style={{
                     fontFamily: 'var(--font-mono)',
@@ -614,7 +614,7 @@ export default function AuthAndVerificationPage() {
                 className="btn btn-primary"
                 style={{ width: '100%' }}
               >
-                Verify Email Address ✓
+                Verify Email Address
               </button>
             </form>
           </section>
@@ -650,12 +650,12 @@ export default function AuthAndVerificationPage() {
                   value={dialCode}
                   onChange={(e) => setDialCode(e.target.value)}
                 >
-                  <option value="+94">🇱🇰 +94</option>
-                  <option value="+1">🇺🇸 +1</option>
-                  <option value="+44">🇬🇧 +44</option>
-                  <option value="+81">🇯🇵 +81</option>
-                  <option value="+61">🇦🇺 +61</option>
-                  <option value="+39">🇮🇹 +39</option>
+                  <option value="+94">LK +94</option>
+                  <option value="+1">US +1</option>
+                  <option value="+44">UK +44</option>
+                  <option value="+81">JP +81</option>
+                  <option value="+61">AU +61</option>
+                  <option value="+39">IT +39</option>
                 </select>
                 <input
                   id="phone-digits-input"
@@ -688,7 +688,7 @@ export default function AuthAndVerificationPage() {
                   marginBottom: '1rem',
                 }}
               >
-                📱 <strong>Simulated SMS / WhatsApp Message:</strong> Your TravelJob mobile code is{' '}
+                <strong>Simulated SMS / WhatsApp Message:</strong> Your TravelJob mobile code is{' '}
                 <code
                   style={{
                     fontFamily: 'var(--font-mono)',
