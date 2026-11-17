@@ -72,7 +72,7 @@ export function TourCard({ tour }: { tour: Tour }) {
 
         <p className="tour-card-subtitle">{tour.subtitle}</p>
 
-        {/* CITIES VISITED ROW (OLANKA STYLE) */}
+        {/* CITIES VISITED ROW (Tailor-made) */}
         <div
           style={{
             fontSize: '0.78rem',

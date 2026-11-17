@@ -60,7 +60,7 @@ export default function DestinationsIndexPage() {
 
   return (
     <div>
-      {/* AURA X TOURS PAGE BANNER */}
+      {/* TravelJob PAGE BANNER */}
       <section className="aura-page-banner">
         <div className="container">
           <nav className="aura-breadcrumb" aria-label="Breadcrumb">
@@ -155,7 +155,7 @@ export default function DestinationsIndexPage() {
                 </div>
               </div>
 
-              {/* Featured Tour Packages Mini List (Aura X Tours style) */}
+              {/* Featured Tour Packages Mini List (TravelJob style) */}
               <div className="aura-filter-section">
                 <span className="aura-filter-label">Tour Packages</span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', marginTop: '0.25rem' }}>

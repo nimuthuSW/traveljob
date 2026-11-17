@@ -27,7 +27,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
     'INCLUSIONS'
   );
 
-  // Sidebar mode: 'QUOTE' (Olanka Tailor-Made Quote) vs 'BOOK' (Instant Online Booking)
+  // Sidebar mode: 'QUOTE' (Package Tailor-Made Quote) vs 'BOOK' (Instant Online Booking)
   const [sidebarMode, setSidebarMode] = useState<'BOOK' | 'QUOTE'>('BOOK');
 
   // Quote form state & validation
@@ -59,7 +59,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
   const [errorMsg, setErrorMsg] = useState('');
   const [shortlistFeedback, setShortlistFeedback] = useState('');
 
-  // Derived Olanka-style package attributes with fallbacks for all tours
+  // Derived Tailor-made package attributes with fallbacks for all tours
   const packageStyle =
     tour.packageStyle || (tour.tourType === 'MULTI_DAY' ? 'Tailor Made' : 'Private Day Tour');
   const suitableFor = tour.suitableFor || 'Family, Couple & Friends';
@@ -255,7 +255,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
   return (
     <div className="section" style={{ paddingTop: '1.75rem' }}>
       <div className="container">
-        {/* BREADCRUMBS (OLANKA STYLE: Home / Tours Sri Lanka / Title) */}
+        {/* BREADCRUMBS (Tailor-made: Home / Tours Sri Lanka / Title) */}
         <nav
           aria-label="Breadcrumb"
           style={{
@@ -536,11 +536,11 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
           )}
         </div>
 
-        {/* MAIN 2-COLUMN OLANKA PACKAGE LAYOUT */}
+        {/* MAIN 2-COLUMN PACKAGE PACKAGE LAYOUT */}
         <div className="detail-layout">
           {/* LEFT COLUMN: TOUR SUMMARY, DAY-BY-DAY CITY BREAKDOWN, TOUR MAP, INCLUSIONS/EXCLUSIONS/CONDITIONS */}
           <div>
-            {/* 1. OLANKA-STYLE TOUR SUMMARY BLOCK */}
+            {/* 1. Tailor-made TOUR SUMMARY BLOCK */}
             <section
               style={{
                 background: 'var(--bg-surface)',
@@ -717,7 +717,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
                 </div>
               </div>
 
-              {/* OLANKA QUICK SPECS BAR (Destination | Type of tour | Duration | Starting at) */}
+              {/* PACKAGE QUICK SPECS BAR (Destination | Type of tour | Duration | Starting at) */}
               <div
                 style={{
                   display: 'grid',
@@ -771,7 +771,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
               </div>
             </section>
 
-            {/* 2. OLANKA-STYLE DAY-BY-DAY CITY & ACTIVITY CARDS */}
+            {/* 2. Tailor-made DAY-BY-DAY CITY & ACTIVITY CARDS */}
             <section style={{ marginBottom: '2.25rem' }}>
               <div
                 style={{
@@ -907,7 +907,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
                         </div>
                       </button>
 
-                      {/* DAY EXPANDED BODY (OLANKA LAYOUT) */}
+                      {/* DAY EXPANDED BODY (PACKAGE LAYOUT) */}
                       {isOpen && (
                         <div style={{ padding: '1.35rem' }}>
                           {/* City Intro + Scenic Day Image */}
@@ -1171,7 +1171,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
               </div>
             </section>
 
-            {/* 4. TABBED INCLUSIONS / EXCLUSIONS / CONDITIONS (OLANKA STYLE) */}
+            {/* 4. TABBED INCLUSIONS / EXCLUSIONS / CONDITIONS (Tailor-made) */}
             <section
               id="inclusions-section"
               style={{
@@ -1345,7 +1345,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
               </div>
             </section>
 
-            {/* 6. LOOKING FOR A PERSONALIZED TRIP BANNER (OLANKA STYLE) */}
+            {/* 6. LOOKING FOR A PERSONALIZED TRIP BANNER (Tailor-made) */}
             <section
               style={{
                 background: 'linear-gradient(135deg, var(--color-ocean) 0%, #06293a 100%)',
@@ -1417,7 +1417,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
             </section>
           </div>
 
-          {/* RIGHT COLUMN: OLANKA-STYLE DEDICATED DESTINATION EXPERT + QUOTE & BOOKING WIDGET */}
+          {/* RIGHT COLUMN: Tailor-made DEDICATED DESTINATION EXPERT + QUOTE & BOOKING WIDGET */}
           <aside id="booking-widget" className="booking-sidebar-sticky">
             {/* TOP PACKAGE SUMMARY STRIP */}
             <div
@@ -1456,7 +1456,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
               </div>
             </div>
 
-            {/* DEDICATED DESTINATION EXPERT CARD (OLANKA STYLE) */}
+            {/* DEDICATED DESTINATION EXPERT CARD (Tailor-made) */}
             <div
               style={{
                 background: 'var(--bg-Warm-stone)',
@@ -1559,7 +1559,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
             </div>
 
             {sidebarMode === 'QUOTE' ? (
-              /* OLANKA-STYLE TAILOR-MADE QUOTE FORM WITH VALIDATION */
+              /* Tailor-made TAILOR-MADE QUOTE FORM WITH VALIDATION */
               <form onSubmit={handleQuoteSubmit} noValidate>
                 <div className="form-group">
                   <label htmlFor="quote-name" className="form-label">
@@ -1928,7 +1928,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
           </aside>
         </div>
 
-        {/* RELATED TOURS SECTION (OLANKA STYLE: Country | Tailor Made | Duration - Title | Starting From) */}
+        {/* RELATED TOURS SECTION (Tailor-made: Country | Tailor Made | Duration - Title | Starting From) */}
         <section style={{ marginTop: '3.5rem', paddingTop: '2.25rem', borderTop: '1px solid var(--border-subtle)' }}>
           <span className="eyebrow">Explore Similar Packages</span>
           <h2 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '1.25rem' }}>

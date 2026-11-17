@@ -65,7 +65,7 @@ export default function HomePage() {
                 Events, Destinations, Gallery, and Blogs.
               </p>
 
-              {/* AURA X TOURS CATEGORY PILLS */}
+              {/* TravelJob CATEGORY PILLS */}
               <div
                 style={{
                   display: 'flex',
@@ -177,7 +177,7 @@ export default function HomePage() {
             </form>
           </div>
 
-          {/* AURA X TOURS 4 QUICK ACTION CARDS */}
+          {/* TravelJob 4 QUICK ACTION CARDS */}
           <div className="trust-strip">
             <Link href="/tours/sri-lanka/tour-package-14" className="trust-item">
               <div className="trust-badge-icon">💬</div>
@@ -460,7 +460,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SIMPLE 4-STEP BOOKING PROCESS (AURA X TOURS STYLE) */}
+      {/* SIMPLE 4-STEP BOOKING PROCESS (TravelJob STYLE) */}
       <section className="section section-warm">
         <div className="container">
           <div style={{ textAlign: 'center', maxWidth: '640px', margin: '0 auto 2.25rem' }}>
@@ -533,7 +533,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* POPULAR DESTINATIONS (AURA X TOURS STYLE) */}
+      {/* POPULAR DESTINATIONS (TravelJob STYLE) */}
       <section className="section" id="destinations-section">
         <div className="container">
           <div className="section-header">

@@ -56,7 +56,7 @@ export default function VehiclesListingPage() {
 
   return (
     <div>
-      {/* AURA X TOURS PAGE BANNER */}
+      {/* TravelJob PAGE BANNER */}
       <section className="aura-page-banner">
         <div className="container">
           <nav className="aura-breadcrumb" aria-label="Breadcrumb">

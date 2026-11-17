@@ -804,7 +804,7 @@ export const TOURS: Tour[] = [
     ],
     departures: [
       {
-        id: 'dep-olanka-14-01',
+        id: 'dep-pkg-14-01',
         startDate: '2026-12-08',
         endDate: '2026-12-17',
         totalCapacity: 14,
@@ -815,7 +815,7 @@ export const TOURS: Tour[] = [
         status: 'FAST_FILLING',
       },
       {
-        id: 'dep-olanka-14-02',
+        id: 'dep-pkg-14-02',
         startDate: '2026-12-22',
         endDate: '2026-12-31',
         totalCapacity: 14,
@@ -827,7 +827,7 @@ export const TOURS: Tour[] = [
         status: 'OPEN',
       },
       {
-        id: 'dep-olanka-14-03',
+        id: 'dep-pkg-14-03',
         startDate: '2027-01-12',
         endDate: '2027-01-21',
         totalCapacity: 14,

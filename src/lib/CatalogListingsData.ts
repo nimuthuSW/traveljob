@@ -660,7 +660,7 @@ export const GALLERY_CATALOG: GalleryItem[] = [
     image: '/images/hero-highland-train.jpg',
     description:
       'Experience the breathtaking beauty of this location. A perfect blend of nature and culture that offers unforgettable memories for every traveler.',
-    photographer: 'AuraX Visuals',
+    photographer: 'TravelJob Visuals',
   },
   {
     id: 'gal-3',

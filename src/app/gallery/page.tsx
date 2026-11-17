@@ -30,7 +30,7 @@ export default function GalleryListingPage() {
 
   return (
     <div>
-      {/* AURA X TOURS PAGE BANNER */}
+      {/* TravelJob PAGE BANNER */}
       <section className="aura-page-banner">
         <div className="container">
           <nav className="aura-breadcrumb" aria-label="Breadcrumb">
@@ -185,7 +185,7 @@ export default function GalleryListingPage() {
             </div>
           )}
 
-          {/* Aura X Tours Pagination */}
+          {/* TravelJob Pagination */}
           <div className="aura-pagination" aria-label="Pagination">
             {[1, 2, 3].map((p) => (
               <button

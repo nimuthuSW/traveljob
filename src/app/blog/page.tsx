@@ -60,7 +60,7 @@ export default function BlogIndexPage() {
 
   return (
     <div>
-      {/* AURA X TOURS PAGE BANNER */}
+      {/* TravelJob PAGE BANNER */}
       <section className="aura-page-banner">
         <div className="container">
           <nav className="aura-breadcrumb" aria-label="Breadcrumb">
@@ -81,7 +81,7 @@ export default function BlogIndexPage() {
       <div className="section" style={{ paddingTop: '2.25rem' }}>
         <div className="container">
           <div className="aura-listing-layout">
-            {/* LEFT SIDEBAR: FILTERS & CATEGORIES (Aura X Tours /blogs style) */}
+            {/* LEFT SIDEBAR: FILTERS & CATEGORIES (TravelJob /blogs style) */}
             <aside className="aura-filter-sidebar" aria-label="Blogs Filters and Categories">
               <div className="aura-filter-header">
                 <span className="aura-filter-title">Filters &amp; Categories</span>
