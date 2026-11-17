@@ -22,6 +22,11 @@ export function Header() {
   const wishlistedTours = TOURS.filter((t) => wishlistSlugs.includes(t.slug));
   const fullyVerified = Boolean(currentUser?.emailVerified && currentUser?.phoneVerified);
 
+  // Do not render public customer header on the secret admin console route
+  if (pathname?.startsWith('/ops-console-tj9x8k')) {
+    return null;
+  }
+
   return (
     <>
       <header className="site-header" id="site-header">
@@ -80,16 +85,6 @@ export function Header() {
                   className={`nav-link ${pathname.startsWith('/bookings') ? 'active' : ''}`}
                 >
                   My Bookings
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/admin"
-                  id="nav-link-admin"
-                  className={`nav-link ${pathname.startsWith('/admin') ? 'active' : ''}`}
-                  style={{ color: 'var(--color-ocean)', fontWeight: 700 }}
-                >
-                  Admin Panel
                 </Link>
               </li>
             </ul>

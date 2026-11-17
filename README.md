@@ -34,7 +34,8 @@ TravelJob is a full-stack OTA, Tour Operator, and Editorial Travel Hub built wit
 - **Email 6-Digit OTP Verification (`/api/auth/otp`)**: Dispatches and verifies 6-digit email verification codes with instant sandbox code preview.
 - **Phone SMS / WhatsApp 6-Digit OTP Verification (`/api/auth/otp`)**: Dispatches and verifies 6-digit SMS or WhatsApp OTP codes for emergency expedition dispatch alerts and QR voucher protection.
 
-### 4. 6-Module Admin Panel & Operations Back-Office (`/admin`)
+### 4. Secret-Link 6-Module Admin Panel & Operations Back-Office (`/ops-console-tj9x8k`)
+> **Security Isolation:** The Admin Panel is completely unlinked from the public customer website (`Header`, `Footer`, and `/auth` contain zero links to it, and visiting `/admin` returns a strict `404 Not Found`). It is only accessible via the secret URL **`/ops-console-tj9x8k`**.
 - **Executive Overview (`/api/admin/overview`)**: Real-time Gross Booking Value (GBV), Net Collected Revenue, Pending Deposit Balances, and Gateway Split telemetry.
 - **Booking & Manifest Ledger**: Searchable reservation table with one-click **Collect 70% Balance**, **Check In**, and **Refund & Release Seats** actions.
 - **QR Voucher Scanner**: Field guide check-in terminal that validates `TJ-QR-...` tokens or booking references (`TJ-2026-88412`, `TJ-2026-91044`) against the live manifest.

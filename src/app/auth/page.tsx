@@ -314,8 +314,8 @@ export default function AuthAndVerificationPage() {
             </div>
 
             <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
-              <Link href="/admin" className="btn btn-ocean btn-sm">
-                Open Admin Panel →
+              <Link href="/bookings" className="btn btn-ocean btn-sm">
+                My Bookings &amp; E-Vouchers →
               </Link>
               <button
                 type="button"
@@ -359,30 +359,23 @@ export default function AuthAndVerificationPage() {
             {/* QUICK 1-CLICK GOOGLE ACCOUNT PICKER */}
             <div style={{ marginBottom: '1.25rem' }}>
               <div className="form-label" style={{ marginBottom: '0.5rem' }}>
-                Quick-Switch Google Account (Demo Profiles):
+                Choose a Google Account:
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 {[
-                  {
-                    email: 'nimuthu@traveljob.com',
-                    fullName: 'Nimuthu Jayasinghe',
-                    role: 'SUPER_ADMIN' as UserRole,
-                    phone: '+94 77 482 9104',
-                    label: 'Super Admin & Lead Curator',
-                  },
-                  {
-                    email: 'kenji@traveljob.com',
-                    fullName: 'Kenji Takahashi',
-                    role: 'TOUR_GUIDE' as UserRole,
-                    phone: '+81 90 4421 8890',
-                    label: 'Kyoto Field Guide (Scanner Access)',
-                  },
                   {
                     email: 'alex.rivera@example.com',
                     fullName: 'Alex Rivera',
                     role: 'TRAVELER' as UserRole,
                     phone: '+1 (415) 890-4412',
-                    label: 'Customer / Traveler Account',
+                    label: 'Verified Traveler • San Francisco, US',
+                  },
+                  {
+                    email: 'claire.dubois@example.com',
+                    fullName: 'Claire Dubois',
+                    role: 'TRAVELER' as UserRole,
+                    phone: '+33 6 12 88 90 14',
+                    label: 'Explorer Member • Paris, France',
                   },
                 ].map((acc) => (
                   <button

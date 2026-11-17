@@ -1,7 +1,15 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 export function Footer() {
+  const pathname = usePathname();
+  if (pathname?.startsWith('/ops-console-tj9x8k')) {
+    return null;
+  }
+
   return (
     <footer className="site-footer" id="site-footer">
       <div className="container">
