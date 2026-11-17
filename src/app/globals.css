@@ -253,10 +253,17 @@ h1, h2, h3, h4 {
 }
 
 .currency-select {
-  background: var(--bg-surface);
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-color: var(--bg-surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230B4F6C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 14px 14px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  padding: 0.45rem 0.7rem;
+  padding: 0.45rem 2.1rem 0.45rem 0.75rem;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -473,13 +480,25 @@ h1, h2, h3, h4 {
 .search-input,
 .search-select {
   border: none;
-  background: transparent;
+  background-color: transparent;
   font-size: 0.96rem;
   font-weight: 600;
   color: var(--text-primary);
   outline: none;
   width: 100%;
   padding: 0.2rem 0;
+}
+
+.search-select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%230B4F6C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.25rem center;
+  background-size: 15px 15px;
+  padding-right: 1.75rem;
+  cursor: pointer;
 }
 
 /* Trust Strip */
@@ -1014,10 +1033,22 @@ h1, h2, h3, h4 {
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: var(--bg-surface);
+  background-color: var(--bg-surface);
   color: var(--text-primary);
   font-size: 0.94rem;
   transition: border-color 0.15s ease;
+}
+
+.form-select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230B4F6C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 16px 16px;
+  padding-right: 2.5rem !important;
+  cursor: pointer;
 }
 
 .form-input:focus,
