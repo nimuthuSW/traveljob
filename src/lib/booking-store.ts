@@ -67,10 +67,11 @@ export interface BookingRecord {
     pickupLocation: string;
     dietaryOrMedicalNotes: string;
   };
-  status: 'CONFIRMED' | 'PARTIALLY_PAID' | 'CANCELLED_REFUNDED';
+  status: 'CONFIRMED' | 'PARTIALLY_PAID' | 'CANCELLED_REFUNDED' | 'CHECKED_IN';
   createdAt: string;
   cancelledAt?: string;
   refundAmountUsd?: number;
+  checkedInAt?: string;
 }
 
 interface StoreData {
@@ -119,6 +120,44 @@ const SEED_BOOKING: BookingRecord = {
   createdAt: '2026-11-16T18:20:00Z',
 };
 
+const SEED_BOOKING_2: BookingRecord = {
+  bookingReference: 'TJ-2026-91044',
+  holdId: 'hold-seed-02',
+  tourSlug: 'kyoto-hidden-temples-gion-night-foodie-walk',
+  tourTitle: 'Kyoto Secret Zen Gardens & Gion Lantern Izakaya Expedition',
+  tourHeroImage: '/images/tour-kyoto.jpg',
+  durationLabel: '8 Hours (Full Day)',
+  startingPoint: 'JR Saga-Arashiyama North Exit',
+  departureId: 'dep-ky-01',
+  startDate: '2026-11-24',
+  endDate: '2026-11-24',
+  guideName: 'Kenji Takahashi',
+  adults: 2,
+  children: 0,
+  selectedAddonIds: ['addon-ky-photo'],
+  paymentPlan: 'FULL',
+  paymentGateway: 'PAYPAL',
+  transactionId: 'PAYID-PP_9920148',
+  currency: 'USD',
+  subtotalUsd: 330,
+  addonsTotalUsd: 85,
+  discountUsd: 0,
+  totalUsd: 415,
+  amountPaidUsd: 415,
+  balanceDueUsd: 0,
+  balanceDueDate: '2026-11-24',
+  leadTraveler: {
+    fullName: 'Clara Lindqvist',
+    email: 'clara.lindqvist@example.se',
+    phone: '+46 70 891 2210',
+    country: 'Sweden',
+    pickupLocation: 'JR Saga-Arashiyama North Exit',
+    dietaryOrMedicalNotes: 'Pescatarian friendly dashi requested.',
+  },
+  status: 'CONFIRMED',
+  createdAt: '2026-11-16T19:45:00Z',
+};
+
 function readStore(): StoreData {
   try {
     if (fs.existsSync(STORE_FILE)) {
@@ -126,6 +165,9 @@ function readStore(): StoreData {
       const parsed = JSON.parse(raw) as StoreData;
       if (!parsed.bookings['TJ-2026-84920']) {
         parsed.bookings['TJ-2026-84920'] = SEED_BOOKING;
+      }
+      if (!parsed.bookings['TJ-2026-91044']) {
+        parsed.bookings['TJ-2026-91044'] = SEED_BOOKING_2;
       }
       return parsed;
     }
@@ -136,6 +178,7 @@ function readStore(): StoreData {
     holds: {},
     bookings: {
       [SEED_BOOKING.bookingReference]: SEED_BOOKING,
+      [SEED_BOOKING_2.bookingReference]: SEED_BOOKING_2,
     },
   };
   writeStore(initial);
@@ -368,6 +411,35 @@ export function cancelBookingByReference(reference: string): BookingRecord | nul
   existing.refundAmountUsd = existing.amountPaidUsd;
   existing.balanceDueUsd = 0;
 
+  store.bookings[normalized] = existing;
+  writeStore(store);
+  return existing;
+}
+
+export function markBookingCheckedIn(reference: string): BookingRecord | null {
+  const store = readStore();
+  const normalized = reference.trim().toUpperCase();
+  const existing = store.bookings[normalized];
+  if (!existing) return null;
+
+  existing.status = 'CHECKED_IN';
+  existing.checkedInAt = new Date().toISOString();
+  store.bookings[normalized] = existing;
+  writeStore(store);
+  return existing;
+}
+
+export function settleBookingBalance(reference: string): BookingRecord | null {
+  const store = readStore();
+  const normalized = reference.trim().toUpperCase();
+  const existing = store.bookings[normalized];
+  if (!existing) return null;
+
+  existing.amountPaidUsd = existing.totalUsd;
+  existing.balanceDueUsd = 0;
+  if (existing.status === 'PARTIALLY_PAID') {
+    existing.status = 'CONFIRMED';
+  }
   store.bookings[normalized] = existing;
   writeStore(store);
   return existing;

@@ -16,9 +16,11 @@ export function Header() {
     toggleWishlist,
     isWishlistOpen,
     setIsWishlistOpen,
+    currentUser,
   } = usePreferences();
 
   const wishlistedTours = TOURS.filter((t) => wishlistSlugs.includes(t.slug));
+  const fullyVerified = Boolean(currentUser?.emailVerified && currentUser?.phoneVerified);
 
   return (
     <>
@@ -80,6 +82,16 @@ export function Header() {
                   My Bookings
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/admin"
+                  id="nav-link-admin"
+                  className={`nav-link ${pathname.startsWith('/admin') ? 'active' : ''}`}
+                  style={{ color: 'var(--color-ocean)', fontWeight: 700 }}
+                >
+                  Admin Panel
+                </Link>
+              </li>
             </ul>
           </nav>
 
@@ -115,8 +127,50 @@ export function Header() {
               <span className="wishlist-count">{wishlistSlugs.length}</span>
             </button>
 
-            <Link href="/tours" id="header-explore-cta" className="btn btn-primary btn-sm">
-              Plan a Trip
+            <Link
+              href="/auth"
+              id="header-auth-btn"
+              className="wishlist-trigger"
+              style={{
+                borderColor: fullyVerified ? 'var(--color-pine)' : 'var(--color-ocean)',
+                background: fullyVerified ? 'var(--color-pine-soft)' : 'var(--bg-surface)',
+              }}
+            >
+              {currentUser ? (
+                <>
+                  <span
+                    style={{
+                      width: '22px',
+                      height: '22px',
+                      borderRadius: '50%',
+                      background: 'var(--color-ocean)',
+                      color: '#fff',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '0.7rem',
+                      fontWeight: 800,
+                    }}
+                  >
+                    {currentUser.fullName.charAt(0).toUpperCase()}
+                  </span>
+                  <span>{currentUser.fullName.split(' ')[0]}</span>
+                  <span
+                    style={{
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      color: fullyVerified ? 'var(--color-pine)' : 'var(--color-coral)',
+                    }}
+                  >
+                    {fullyVerified ? '✓ Verified' : '• Verify OTP'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span>G</span>
+                  <span>Sign In / Verify</span>
+                </>
+              )}
             </Link>
           </div>
         </div>
