@@ -52,6 +52,170 @@ const TAB_TITLES: Record<AdminTab, string> = {
   USERS: 'Users & Roles',
 };
 
+const PRESET_IMAGES = [
+  { label: 'Sigiriya Lion Rock (/images/tour-sigiriya.jpg)', value: '/images/tour-sigiriya.jpg' },
+  { label: 'Highland Train Expedition (/images/hero-highland-train.jpg)', value: '/images/hero-highland-train.jpg' },
+  { label: 'Coastal Cliffside & Yacht (/images/tour-amalfi.jpg)', value: '/images/tour-amalfi.jpg' },
+  { label: 'Kyoto Bamboo & Lanterns (/images/tour-kyoto.jpg)', value: '/images/tour-kyoto.jpg' },
+  { label: 'Northern Fjord & Aurora (/images/tour-iceland.jpg)', value: '/images/tour-iceland.jpg' },
+  { label: 'Alpine & Glacier Peaks (/images/tour-patagonia.jpg)', value: '/images/tour-patagonia.jpg' },
+  { label: 'Desert Luxury Camp (/images/tour-sahara.jpg)', value: '/images/tour-sahara.jpg' },
+  { label: 'Editorial Compass & Map (/images/blog-editorial.jpg)', value: '/images/blog-editorial.jpg' },
+];
+
+interface AdminImagePickerProps {
+  label?: string;
+  value: string;
+  onChange: (newUrl: string) => void;
+  error?: string;
+  onNotify?: (notice: { type: 'ok' | 'err'; text: string }) => void;
+}
+
+function AdminImagePicker({
+  label = 'Cover Image (Upload File or URL) *',
+  value,
+  onChange,
+  error,
+  onNotify,
+}: AdminImagePickerProps) {
+  const [uploading, setUploading] = useState(false);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      onNotify?.({ type: 'err', text: 'Validation error: Please select a valid image file (JPG, PNG, WebP).' });
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      onNotify?.({ type: 'err', text: 'Validation error: Image file size must be under 10 MB.' });
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/admin/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.url) {
+          onChange(data.url);
+          onNotify?.({ type: 'ok', text: `Uploaded image "${file.name}" to ${data.url}` });
+          setUploading(false);
+          return;
+        }
+      }
+      // Fallback to instant local Data URL preview if server write is unavailable
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          onChange(reader.result);
+          onNotify?.({ type: 'ok', text: `Loaded image "${file.name}" from device.` });
+        }
+        setUploading(false);
+      };
+      reader.readAsDataURL(file);
+    } catch {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          onChange(reader.result);
+          onNotify?.({ type: 'ok', text: `Loaded image "${file.name}" from device.` });
+        }
+        setUploading(false);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  return (
+    <div className="form-group">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+        <label className="form-label" style={{ marginBottom: 0 }}>
+          {label}
+        </label>
+        <label
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            fontSize: '0.74rem',
+            fontWeight: 700,
+            color: 'var(--color-ocean)',
+            background: 'var(--bg-sand-light)',
+            border: '1px solid var(--border-subtle)',
+            borderRadius: 'var(--radius-sm)',
+            padding: '0.22rem 0.6rem',
+            cursor: uploading ? 'wait' : 'pointer',
+          }}
+        >
+          {uploading ? 'Uploading...' : 'Upload from Computer'}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+            onChange={handleFileChange}
+            disabled={uploading}
+            style={{ display: 'none' }}
+          />
+        </label>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '56px 1fr', gap: '0.6rem', alignItems: 'center' }}>
+        <div
+          style={{
+            width: '56px',
+            height: '42px',
+            borderRadius: '6px',
+            overflow: 'hidden',
+            border: '1px solid var(--border-subtle)',
+            background: '#e2e8f0',
+            flexShrink: 0,
+          }}
+        >
+          {value ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={value}
+              alt="Preview"
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+            />
+          ) : null}
+        </div>
+        <input
+          type="text"
+          className={`form-input ${error ? 'input-error' : ''}`}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="/images/uploads/photo.jpg or https://..."
+        />
+      </div>
+
+      <select
+        className="form-select"
+        style={{ marginTop: '0.45rem', fontSize: '0.76rem', paddingTop: '0.35rem', paddingBottom: '0.35rem' }}
+        value={PRESET_IMAGES.some((p) => p.value === value) ? value : ''}
+        onChange={(e) => {
+          if (e.target.value) onChange(e.target.value);
+        }}
+      >
+        <option value="">Or choose from built-in media library...</option>
+        {PRESET_IMAGES.map((img) => (
+          <option key={img.value} value={img.value}>
+            {img.label}
+          </option>
+        ))}
+      </select>
+
+      {error && <div className="form-error-msg">{error}</div>}
+    </div>
+  );
+}
+
 export default function AdminBackOfficePage() {
   const { formatPrice, currentUser } = usePreferences();
 
@@ -98,6 +262,7 @@ export default function AdminBackOfficePage() {
   const [newTourSuitableFor, setNewTourSuitableFor] = useState('Family, Couple & Friends');
   const [newTourDays, setNewTourDays] = useState(10);
   const [newTourPrice, setNewTourPrice] = useState(1500);
+  const [newTourImage, setNewTourImage] = useState('/images/tour-sigiriya.jpg');
   const [tourErrors, setTourErrors] = useState<Record<string, string>>({});
 
   // 2. New Hotel Form State
@@ -109,6 +274,7 @@ export default function AdminBackOfficePage() {
   const [hotelMealPlan, setHotelMealPlan] = useState<HotelListing['mealPlan']>('Half Board');
   const [hotelRoomType, setHotelRoomType] = useState('Deluxe Ocean View');
   const [hotelPriceUsd, setHotelPriceUsd] = useState(150);
+  const [hotelImage, setHotelImage] = useState('/images/tour-sigiriya.jpg');
   const [hotelDesc, setHotelDesc] = useState('');
   const [hotelErrors, setHotelErrors] = useState<Record<string, string>>({});
 
@@ -120,6 +286,7 @@ export default function AdminBackOfficePage() {
   const [vehSeats, setVehSeats] = useState(8);
   const [vehLuggage, setVehLuggage] = useState('6 Large Suitcases');
   const [vehPriceUsd, setVehPriceUsd] = useState(90);
+  const [vehImage, setVehImage] = useState('/images/hero-highland-train.jpg');
   const [vehDesc, setVehDesc] = useState('');
   const [vehErrors, setVehErrors] = useState<Record<string, string>>({});
 
@@ -131,6 +298,7 @@ export default function AdminBackOfficePage() {
   const [spaceDuration, setSpaceDuration] = useState('3 Hours');
   const [spaceCapacity, setSpaceCapacity] = useState('Up to 12 Guests');
   const [spacePriceUsd, setSpacePriceUsd] = useState(75);
+  const [spaceImage, setSpaceImage] = useState('/images/tour-sigiriya.jpg');
   const [spaceDesc, setSpaceDesc] = useState('');
   const [spaceErrors, setSpaceErrors] = useState<Record<string, string>>({});
 
@@ -143,6 +311,7 @@ export default function AdminBackOfficePage() {
   const [evtStartDate, setEvtStartDate] = useState('2026-12-20');
   const [evtDateLabel, setEvtDateLabel] = useState('December 2026');
   const [evtPriceUsd, setEvtPriceUsd] = useState(65);
+  const [evtImage, setEvtImage] = useState('/images/tour-amalfi.jpg');
   const [evtDesc, setEvtDesc] = useState('');
   const [evtErrors, setEvtErrors] = useState<Record<string, string>>({});
 
@@ -152,6 +321,7 @@ export default function AdminBackOfficePage() {
   const [destType, setDestType] = useState<AuraDestinationCard['destinationType']>('Mountain');
   const [destPriceUsd, setDestPriceUsd] = useState(1250);
   const [destHighlights, setDestHighlights] = useState('Nine Arch Bridge, Tea Estates, Waterfalls');
+  const [destImage, setDestImage] = useState('/images/hero-highland-train.jpg');
   const [destDesc, setDestDesc] = useState('');
   const [destErrors, setDestErrors] = useState<Record<string, string>>({});
 
@@ -170,6 +340,7 @@ export default function AdminBackOfficePage() {
   const [blogCategory, setBlogCategory] = useState<BlogPost['category']>('Destination Guide');
   const [blogAuthor, setBlogAuthor] = useState('Nimuthu Jayasinghe');
   const [blogReadTime, setBlogReadTime] = useState(6);
+  const [blogImage, setBlogImage] = useState('/images/blog-editorial.jpg');
   const [blogErrors, setBlogErrors] = useState<Record<string, string>>({});
 
   const fetchAdminData = useCallback(async () => {
@@ -327,6 +498,7 @@ export default function AdminBackOfficePage() {
     const cleanCountry = newTourCountry.trim();
     const cleanRegion = newTourRegion.trim();
     const cleanSuitable = newTourSuitableFor.trim();
+    const cleanImage = newTourImage.trim();
 
     if (!cleanTitle || cleanTitle.length < 6) {
       errors.title = 'Tour title is required (minimum 6 characters).';
@@ -361,6 +533,10 @@ export default function AdminBackOfficePage() {
       errors.price = 'Price must be between $25 and $25,000 USD.';
     }
 
+    if (!cleanImage) {
+      errors.image = 'Please upload an image or provide an image URL.';
+    }
+
     if (Object.keys(errors).length > 0) {
       setTourErrors(errors);
       setNotice({ type: 'err', text: 'Please fix the highlighted validation errors before publishing.' });
@@ -388,6 +564,7 @@ export default function AdminBackOfficePage() {
       durationDays: newTourDays,
       durationLabel: nights > 0 ? `${newTourDays} Days ${nights} Nights` : `${newTourDays} Day`,
       basePriceUsd: newTourPrice,
+      heroImage: cleanImage,
       featuredBadge: `Verified • ${newTourPackageStyle}`,
     };
     setCatalogTours((prev) => [created, ...prev]);
@@ -418,6 +595,9 @@ export default function AdminBackOfficePage() {
     if (!Number.isFinite(hotelPriceUsd) || hotelPriceUsd < 15 || hotelPriceUsd > 10000) {
       errs.price = 'Nightly rate must be between $15 and $10,000 USD.';
     }
+    if (!hotelImage.trim()) {
+      errs.image = 'Please upload a hotel photo or enter an image URL.';
+    }
     if (!hotelDesc.trim() || hotelDesc.trim().length < 10) {
       errs.desc = 'Please enter a short property description (at least 10 characters).';
     }
@@ -441,7 +621,7 @@ export default function AdminBackOfficePage() {
       pricePerNightUsd: hotelPriceUsd,
       ratingAvg: 4.9,
       reviewCount: 1,
-      image: '/images/tour-sigiriya.jpg',
+      image: hotelImage.trim(),
       description: hotelDesc.trim(),
       amenities: [hotelMealPlan, 'Free Wi-Fi', 'Airport Transfer'],
       roomType: hotelRoomType.trim(),
@@ -469,6 +649,9 @@ export default function AdminBackOfficePage() {
     if (!Number.isFinite(vehPriceUsd) || vehPriceUsd < 10 || vehPriceUsd > 25000) {
       errs.price = 'Daily rate must be between $10 and $25,000 USD.';
     }
+    if (!vehImage.trim()) {
+      errs.image = 'Please upload a vehicle photo or enter an image URL.';
+    }
     if (!vehDesc.trim() || vehDesc.trim().length < 10) {
       errs.desc = 'Please enter a vehicle description (minimum 10 characters).';
     }
@@ -493,7 +676,7 @@ export default function AdminBackOfficePage() {
       luggageCapacity: vehLuggage.trim(),
       transmission: 'Automatic • Climate Control',
       withChauffeur: true,
-      image: '/images/hero-highland-train.jpg',
+      image: vehImage.trim(),
       description: vehDesc.trim(),
       features: ['Chauffeur Included', 'Comprehensive Insurance'],
     };
@@ -522,6 +705,9 @@ export default function AdminBackOfficePage() {
     }
     if (!Number.isFinite(spacePriceUsd) || spacePriceUsd < 5 || spacePriceUsd > 10000) {
       errs.price = 'Session rate must be between $5 and $10,000 USD.';
+    }
+    if (!spaceImage.trim()) {
+      errs.image = 'Please upload a space photo or enter an image URL.';
     }
     if (!spaceDesc.trim() || spaceDesc.trim().length < 10) {
       errs.desc = 'Please enter a space description (minimum 10 characters).';
@@ -552,7 +738,7 @@ export default function AdminBackOfficePage() {
       pricePerSessionUsd: spacePriceUsd,
       capacityLabel: spaceCapacity.trim() || 'Up to 10 Guests',
       durationHours: spaceDuration.trim(),
-      image: '/images/tour-sigiriya.jpg',
+      image: spaceImage.trim(),
       description: spaceDesc.trim(),
       highlights: [expMap[spaceType], spaceLocation.trim()],
     };
@@ -582,6 +768,9 @@ export default function AdminBackOfficePage() {
     if (!Number.isFinite(evtPriceUsd) || evtPriceUsd < 5 || evtPriceUsd > 10000) {
       errs.price = 'Ticket price must be between $5 and $10,000 USD.';
     }
+    if (!evtImage.trim()) {
+      errs.image = 'Please upload an event banner photo or enter an image URL.';
+    }
     if (!evtDesc.trim() || evtDesc.trim().length < 10) {
       errs.desc = 'Please enter an event description (minimum 10 characters).';
     }
@@ -606,7 +795,7 @@ export default function AdminBackOfficePage() {
       endDate: evtStartDate,
       priceUsd: evtPriceUsd,
       priceLkr: evtPriceUsd * 300,
-      image: '/images/tour-amalfi.jpg',
+      image: evtImage.trim(),
       description: evtDesc.trim(),
       venue: evtVenue.trim(),
     };
@@ -633,6 +822,9 @@ export default function AdminBackOfficePage() {
     if (!Number.isFinite(destPriceUsd) || destPriceUsd < 50 || destPriceUsd > 25000) {
       errs.price = 'Starting package price must be between $50 and $25,000 USD.';
     }
+    if (!destImage.trim()) {
+      errs.image = 'Please upload a destination photo or enter an image URL.';
+    }
     if (!destDesc.trim() || destDesc.trim().length < 10) {
       errs.desc = 'Destination description is required (minimum 10 characters).';
     }
@@ -653,7 +845,7 @@ export default function AdminBackOfficePage() {
       destinationType: destType,
       startingPriceUsd: destPriceUsd,
       rating: 4.9,
-      image: '/images/hero-highland-train.jpg',
+      image: destImage.trim(),
       description: destDesc.trim(),
       highlights: destHighlights
         .split(',')
@@ -682,7 +874,7 @@ export default function AdminBackOfficePage() {
       errs.country = 'Country / location is required.';
     }
     if (!galImage.trim()) {
-      errs.image = 'Image path or URL is required.';
+      errs.image = 'Please upload a photo or enter an image URL.';
     }
     if (!galDesc.trim() || galDesc.trim().length < 10) {
       errs.desc = 'Photo caption is required (minimum 10 characters).';
@@ -728,6 +920,9 @@ export default function AdminBackOfficePage() {
     if (!Number.isFinite(blogReadTime) || blogReadTime < 1 || blogReadTime > 60) {
       errs.readTime = 'Reading time must be between 1 and 60 minutes.';
     }
+    if (!blogImage.trim()) {
+      errs.image = 'Please upload a cover image or enter an image URL.';
+    }
 
     if (Object.keys(errs).length > 0) {
       setBlogErrors(errs);
@@ -743,6 +938,7 @@ export default function AdminBackOfficePage() {
       title: blogTitle.trim(),
       subtitle: blogSubtitle.trim(),
       category: blogCategory,
+      heroImage: blogImage.trim(),
       author: {
         name: blogAuthor.trim(),
         role: 'Destination Specialist',
@@ -1668,6 +1864,18 @@ export default function AdminBackOfficePage() {
                           {tourErrors.price && <div className="form-error-msg">{tourErrors.price}</div>}
                         </div>
                       </div>
+
+                      <AdminImagePicker
+                        label="Tour Cover Image *"
+                        value={newTourImage}
+                        onChange={(url) => {
+                          setNewTourImage(url);
+                          if (tourErrors.image) setTourErrors((p) => ({ ...p, image: '' }));
+                        }}
+                        error={tourErrors.image}
+                        onNotify={setNotice}
+                      />
+
                       <button type="submit" className="btn btn-ocean btn-sm" style={{ width: '100%' }}>
                         Publish Tour Package
                       </button>
@@ -1866,6 +2074,17 @@ export default function AdminBackOfficePage() {
                         </div>
                       </div>
 
+                      <AdminImagePicker
+                        label="Hotel Photo *"
+                        value={hotelImage}
+                        onChange={(url) => {
+                          setHotelImage(url);
+                          if (hotelErrors.image) setHotelErrors((p) => ({ ...p, image: '' }));
+                        }}
+                        error={hotelErrors.image}
+                        onNotify={setNotice}
+                      />
+
                       <div className="form-group">
                         <label className="form-label">Description *</label>
                         <textarea
@@ -2058,6 +2277,17 @@ export default function AdminBackOfficePage() {
                         {vehErrors.luggage && <div className="form-error-msg">{vehErrors.luggage}</div>}
                       </div>
 
+                      <AdminImagePicker
+                        label="Vehicle Photo *"
+                        value={vehImage}
+                        onChange={(url) => {
+                          setVehImage(url);
+                          if (vehErrors.image) setVehErrors((p) => ({ ...p, image: '' }));
+                        }}
+                        error={vehErrors.image}
+                        onNotify={setNotice}
+                      />
+
                       <div className="form-group">
                         <label className="form-label">Description *</label>
                         <textarea
@@ -2236,6 +2466,17 @@ export default function AdminBackOfficePage() {
                           {spaceErrors.price && <div className="form-error-msg">{spaceErrors.price}</div>}
                         </div>
                       </div>
+
+                      <AdminImagePicker
+                        label="Space Photo *"
+                        value={spaceImage}
+                        onChange={(url) => {
+                          setSpaceImage(url);
+                          if (spaceErrors.image) setSpaceErrors((p) => ({ ...p, image: '' }));
+                        }}
+                        error={spaceErrors.image}
+                        onNotify={setNotice}
+                      />
 
                       <div className="form-group">
                         <label className="form-label">Description *</label>
@@ -2434,6 +2675,17 @@ export default function AdminBackOfficePage() {
                         </div>
                       </div>
 
+                      <AdminImagePicker
+                        label="Event Banner Image *"
+                        value={evtImage}
+                        onChange={(url) => {
+                          setEvtImage(url);
+                          if (evtErrors.image) setEvtErrors((p) => ({ ...p, image: '' }));
+                        }}
+                        error={evtErrors.image}
+                        onNotify={setNotice}
+                      />
+
                       <div className="form-group">
                         <label className="form-label">Description *</label>
                         <textarea
@@ -2590,6 +2842,17 @@ export default function AdminBackOfficePage() {
                         />
                       </div>
 
+                      <AdminImagePicker
+                        label="Destination Cover Image *"
+                        value={destImage}
+                        onChange={(url) => {
+                          setDestImage(url);
+                          if (destErrors.image) setDestErrors((p) => ({ ...p, image: '' }));
+                        }}
+                        error={destErrors.image}
+                        onNotify={setNotice}
+                      />
+
                       <div className="form-group">
                         <label className="form-label">Description *</label>
                         <textarea
@@ -2717,19 +2980,16 @@ export default function AdminBackOfficePage() {
                         </div>
                       </div>
 
-                      <div className="form-group">
-                        <label className="form-label">Image Path / URL *</label>
-                        <input
-                          type="text"
-                          className={`form-input ${galErrors.image ? 'input-error' : ''}`}
-                          value={galImage}
-                          onChange={(e) => {
-                            setGalImage(e.target.value);
-                            if (galErrors.image) setGalErrors((p) => ({ ...p, image: '' }));
-                          }}
-                        />
-                        {galErrors.image && <div className="form-error-msg">{galErrors.image}</div>}
-                      </div>
+                      <AdminImagePicker
+                        label="Gallery Photo *"
+                        value={galImage}
+                        onChange={(url) => {
+                          setGalImage(url);
+                          if (galErrors.image) setGalErrors((p) => ({ ...p, image: '' }));
+                        }}
+                        error={galErrors.image}
+                        onNotify={setNotice}
+                      />
 
                       <div className="form-group">
                         <label className="form-label">Caption / Description *</label>
@@ -2874,6 +3134,17 @@ export default function AdminBackOfficePage() {
                         />
                         {blogErrors.author && <div className="form-error-msg">{blogErrors.author}</div>}
                       </div>
+
+                      <AdminImagePicker
+                        label="Article Cover Image *"
+                        value={blogImage}
+                        onChange={(url) => {
+                          setBlogImage(url);
+                          if (blogErrors.image) setBlogErrors((p) => ({ ...p, image: '' }));
+                        }}
+                        error={blogErrors.image}
+                        onNotify={setNotice}
+                      />
 
                       <div className="form-group">
                         <label className="form-label">Article Excerpt / Summary *</label>
