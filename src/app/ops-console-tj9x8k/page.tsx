@@ -168,74 +168,289 @@ export default function AdminBackOfficePage() {
     URL.revokeObjectURL(url);
   };
 
+  const MODULE_META: Record<AdminTab, { title: string; subtitle: string }> = {
+    OVERVIEW: {
+      title: 'Executive Analytics & Revenue',
+      subtitle: 'Real-time Gross Merchandise Value (GMV), deposit pipeline, and multi-gateway volume.',
+    },
+    BOOKINGS: {
+      title: 'Bookings, Manifests & Refunds',
+      subtitle: 'Manage reservations, collect 70% balances, trigger 1-click refunds, and release held seats.',
+    },
+    SCANNER: {
+      title: 'Field Guide QR Voucher Check-In',
+      subtitle: 'Verify signed TJ-QR tokens and mark departing travelers as CHECKED_IN.',
+    },
+    TOURS: {
+      title: 'Tour Catalog & Departure Capacity',
+      subtitle: 'Monitor live seat utilization across departures and publish new curated expeditions.',
+    },
+    SEO_CMS: {
+      title: 'Editorial CMS & SEO Schema Auditor',
+      subtitle: 'Audit JSON-LD structured data (Product, TouristTrip, FAQPage) and Google Things to Do feed.',
+    },
+    USERS: {
+      title: 'Users, Google OAuth & OTP Registry',
+      subtitle: 'Manage RBAC roles and inspect Google OAuth 2.0, Email OTP, and Mobile SMS/WhatsApp verification.',
+    },
+  };
+
   return (
-    <div className="section" style={{ paddingTop: '2rem' }}>
-      <div className="container">
-        {/* TOP ADMIN COMMAND BAR */}
-        <div
-          style={{
-            background: 'var(--bg-dark-ink)',
-            color: '#ffffff',
-            borderRadius: 'var(--radius-xl)',
-            padding: '1.75rem 2rem',
-            marginBottom: '2rem',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '1.25rem',
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
+    <div className="admin-desktop-shell">
+      {/* LEFT DESKTOP SIDEBAR */}
+      <aside className="admin-sidebar" aria-label="Operations Console Sidebar">
+        <div className="admin-sidebar-brand">
+          <img
+            src="/brand/favicon.svg"
+            alt="TravelJob Emblem"
+            style={{ width: '38px', height: '38px', borderRadius: '10px', flexShrink: 0 }}
+          />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <span style={{ fontWeight: 800, fontSize: '1rem', letterSpacing: '-0.02em', color: '#fff' }}>
+                TRAVEL<span style={{ color: 'var(--color-coral)' }}>JOB</span>
+              </span>
               <span
                 style={{
                   fontFamily: 'var(--font-mono)',
-                  fontSize: '0.72rem',
+                  fontSize: '0.62rem',
                   fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.1em',
+                  padding: '0.1rem 0.38rem',
+                  borderRadius: '4px',
+                  background: 'rgba(244, 162, 97, 0.18)',
                   color: 'var(--color-sand)',
                 }}
               >
-                🔒 Secret Admin Link • /ops-console-tj9x8k
-              </span>
-              <span
-                style={{
-                  background: 'var(--color-pine)',
-                  color: '#fff',
-                  fontSize: '0.7rem',
-                  fontWeight: 700,
-                  padding: '0.15rem 0.55rem',
-                  borderRadius: '99px',
-                }}
-              >
-                ● Unlisted &amp; Isolated from Public Site (/admin → 404)
+                OPS v2.4
               </span>
             </div>
-            <h1 style={{ fontSize: 'clamp(1.5rem, 2.6vw, 2.1rem)', fontWeight: 800 }}>
-              TravelJob Admin Panel &amp; Expedition Back-Office
-            </h1>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              id="admin-copy-secret-url-btn"
-              className="btn btn-outline btn-sm"
+            <div
               style={{
-                borderColor: 'rgba(255,255,255,0.28)',
-                color: '#fff',
-                background: 'rgba(255,255,255,0.06)',
-              }}
-              onClick={() => {
-                if (typeof window !== 'undefined' && navigator.clipboard) {
-                  navigator.clipboard.writeText(`${window.location.origin}/ops-console-tj9x8k`);
-                  setScanFeedback('Copied secret admin URL (/ops-console-tj9x8k) to clipboard.');
-                }
+                fontFamily: 'var(--font-mono)',
+                fontSize: '0.68rem',
+                color: 'rgba(248,250,252,0.55)',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
               }}
             >
-              🔑 Copy Secret Link
+              /ops-console-tj9x8k
+            </div>
+          </div>
+        </div>
+
+        {/* SECRET LINK ISOLATION STATUS BOX */}
+        <div
+          style={{
+            background: 'rgba(27, 67, 50, 0.35)',
+            border: '1px solid rgba(74, 222, 128, 0.28)',
+            borderRadius: 'var(--radius-sm)',
+            padding: '0.6rem 0.75rem',
+            marginBottom: '1.1rem',
+            fontSize: '0.73rem',
+            lineHeight: 1.4,
+          }}
+        >
+          <div style={{ fontWeight: 700, color: '#86EFAC', marginBottom: '0.15rem' }}>
+            🔒 Secret Endpoint Active
+          </div>
+          <div style={{ color: 'rgba(248,250,252,0.7)', fontSize: '0.69rem' }}>
+            Unlinked from public website. Public <code>/admin</code> returns 404.
+          </div>
+        </div>
+
+        {/* GROUP 1: CORE OPERATIONS */}
+        <div className="admin-sidebar-group-label">Core Operations</div>
+        <nav className="admin-sidebar-nav" role="tablist" aria-label="Core Operations">
+          <button
+            type="button"
+            id="admin-tab-overview"
+            role="tab"
+            aria-selected={activeTab === 'OVERVIEW'}
+            className={`admin-sidebar-btn ${activeTab === 'OVERVIEW' ? 'active' : ''}`}
+            onClick={() => setActiveTab('OVERVIEW')}
+          >
+            <span>📊 Executive Overview</span>
+          </button>
+          <button
+            type="button"
+            id="admin-tab-bookings"
+            role="tab"
+            aria-selected={activeTab === 'BOOKINGS'}
+            className={`admin-sidebar-btn ${activeTab === 'BOOKINGS' ? 'active' : ''}`}
+            onClick={() => setActiveTab('BOOKINGS')}
+          >
+            <span>🧾 Bookings &amp; Refunds</span>
+            <span className="admin-sidebar-badge">{bookings.length}</span>
+          </button>
+          <button
+            type="button"
+            id="admin-tab-scanner"
+            role="tab"
+            aria-selected={activeTab === 'SCANNER'}
+            className={`admin-sidebar-btn ${activeTab === 'SCANNER' ? 'active' : ''}`}
+            onClick={() => setActiveTab('SCANNER')}
+          >
+            <span>📷 QR Voucher Scanner</span>
+            <span className="admin-sidebar-badge">LIVE</span>
+          </button>
+        </nav>
+
+        {/* GROUP 2: CATALOG & GROWTH */}
+        <div className="admin-sidebar-group-label">Catalog &amp; SEO Growth</div>
+        <nav className="admin-sidebar-nav" role="tablist" aria-label="Catalog and SEO">
+          <button
+            type="button"
+            id="admin-tab-tours"
+            role="tab"
+            aria-selected={activeTab === 'TOURS'}
+            className={`admin-sidebar-btn ${activeTab === 'TOURS' ? 'active' : ''}`}
+            onClick={() => setActiveTab('TOURS')}
+          >
+            <span>🗺 Tours &amp; Capacity</span>
+            <span className="admin-sidebar-badge">{catalogTours.length}</span>
+          </button>
+          <button
+            type="button"
+            id="admin-tab-seo_cms"
+            role="tab"
+            aria-selected={activeTab === 'SEO_CMS'}
+            className={`admin-sidebar-btn ${activeTab === 'SEO_CMS' ? 'active' : ''}`}
+            onClick={() => setActiveTab('SEO_CMS')}
+          >
+            <span>🔍 SEO &amp; Google Feed</span>
+            <span className="admin-sidebar-badge">100%</span>
+          </button>
+        </nav>
+
+        {/* GROUP 3: SECURITY & RBAC */}
+        <div className="admin-sidebar-group-label">Identity &amp; RBAC</div>
+        <nav className="admin-sidebar-nav" role="tablist" aria-label="Identity and RBAC">
+          <button
+            type="button"
+            id="admin-tab-users"
+            role="tab"
+            aria-selected={activeTab === 'USERS'}
+            className={`admin-sidebar-btn ${activeTab === 'USERS' ? 'active' : ''}`}
+            onClick={() => setActiveTab('USERS')}
+          >
+            <span>🔐 Users, OAuth &amp; OTP</span>
+            <span className="admin-sidebar-badge">{users.length}</span>
+          </button>
+        </nav>
+
+        {/* SIDEBAR FOOTER: OPERATOR PROFILE & SECRET LINK CONTROLS */}
+        <div className="admin-sidebar-footer">
+          <div
+            style={{
+              background: 'rgba(255,255,255,0.06)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '0.65rem 0.75rem',
+              fontSize: '0.76rem',
+            }}
+          >
+            <div style={{ fontWeight: 700, color: '#fff' }}>
+              {currentUser?.fullName || 'Nimuthu Jayasinghe'}
+            </div>
+            <div
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: '0.68rem',
+                color: 'var(--color-sand)',
+                marginTop: '0.1rem',
+              }}
+            >
+              ROLE: {currentUser?.role || 'SUPER_ADMIN'} • 2FA ON
+            </div>
+          </div>
+
+          <button
+            type="button"
+            id="admin-copy-secret-url-btn"
+            className="btn btn-outline btn-sm"
+            style={{
+              width: '100%',
+              borderColor: 'rgba(255,255,255,0.2)',
+              color: '#fff',
+              background: 'rgba(255,255,255,0.05)',
+              fontSize: '0.76rem',
+            }}
+            onClick={() => {
+              if (typeof window !== 'undefined' && navigator.clipboard) {
+                navigator.clipboard.writeText(`${window.location.origin}/ops-console-tj9x8k`);
+                setScanFeedback('Copied secret admin URL (/ops-console-tj9x8k) to clipboard.');
+              }
+            }}
+          >
+            🔑 Copy Secret Link
+          </button>
+
+          <Link
+            href="/"
+            className="btn btn-outline btn-sm"
+            style={{
+              width: '100%',
+              borderColor: 'rgba(255,255,255,0.2)',
+              color: 'rgba(248,250,252,0.85)',
+              background: 'transparent',
+              fontSize: '0.76rem',
+              textAlign: 'center',
+            }}
+          >
+            ↗ Open Public Storefront
+          </Link>
+        </div>
+      </aside>
+
+      {/* RIGHT MAIN DESKTOP WORKSPACE */}
+      <div className="admin-main-workspace">
+        {/* STICKY DESKTOP TOP COMMAND BAR */}
+        <header className="admin-desktop-topbar">
+          <div>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                fontFamily: 'var(--font-mono)',
+                fontSize: '0.72rem',
+                color: 'var(--text-muted)',
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+              }}
+            >
+              <span>Operations Back-Office</span>
+              <span>/</span>
+              <span style={{ color: 'var(--color-ocean)', fontWeight: 700 }}>{activeTab}</span>
+            </div>
+            <h1 style={{ fontSize: '1.35rem', fontWeight: 800, marginTop: '0.1rem' }}>
+              {MODULE_META[activeTab].title}
+            </h1>
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+              {MODULE_META[activeTab].subtitle}
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            <span
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                padding: '0.35rem 0.7rem',
+                borderRadius: '99px',
+                background: 'var(--color-pine-soft)',
+                color: 'var(--color-pine)',
+              }}
+            >
+              ● Stripe • PayPal • PayHere Online
+            </span>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={fetchAdminData}
+            >
+              ↻ Refresh Data
             </button>
             <button
               type="button"
@@ -245,53 +460,48 @@ export default function AdminBackOfficePage() {
             >
               ⬇ Export Manifest (CSV)
             </button>
-            <Link
-              href="/"
-              className="btn btn-outline btn-sm"
+          </div>
+        </header>
+
+        {/* MAIN DESKTOP CONTENT CANVAS */}
+        <div className="admin-desktop-canvas">
+          {scanFeedback && (
+            <div
               style={{
-                borderColor: 'rgba(255,255,255,0.28)',
-                color: '#fff',
-                background: 'rgba(255,255,255,0.06)',
+                background: 'var(--color-ocean-soft)',
+                border: '1px solid var(--color-ocean)',
+                color: 'var(--color-ocean)',
+                padding: '0.7rem 1rem',
+                borderRadius: 'var(--radius-sm)',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                marginBottom: '1.25rem',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
               }}
             >
-              ↗ View Public Website
-            </Link>
-          </div>
-        </div>
+              <span>{scanFeedback}</span>
+              <button
+                type="button"
+                onClick={() => setScanFeedback('')}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontWeight: 800,
+                  color: 'var(--color-ocean)',
+                }}
+              >
+                ✕
+              </button>
+            </div>
+          )}
 
-        {/* ADMIN MODULE TABS */}
-        <div
-          className="filter-pills"
-          style={{ marginBottom: '2rem' }}
-          role="tablist"
-          aria-label="Admin Panel Modules"
-        >
-          {[
-            { id: 'OVERVIEW' as AdminTab, label: '📊 Executive Analytics & Revenue' },
-            { id: 'BOOKINGS' as AdminTab, label: `🧾 Bookings & Refunds (${bookings.length})` },
-            { id: 'SCANNER' as AdminTab, label: '📷 Guide QR Voucher Check-In' },
-            { id: 'TOURS' as AdminTab, label: `🗺 Tours & Capacity (${catalogTours.length})` },
-            { id: 'SEO_CMS' as AdminTab, label: '🔍 Editorial CMS & SEO Schema Auditor' },
-            { id: 'USERS' as AdminTab, label: `🔐 Users, OAuth & OTP Registry (${users.length})` },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              id={`admin-tab-${tab.id.toLowerCase()}`}
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              className={`filter-pill ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {loading ? (
-          <p>Loading live operational telemetry...</p>
-        ) : (
-          <>
+          {loading ? (
+            <p>Loading live operational telemetry...</p>
+          ) : (
+            <>
             {/* TAB 1: EXECUTIVE ANALYTICS & REVENUE */}
             {activeTab === 'OVERVIEW' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
@@ -1285,8 +1495,9 @@ export default function AdminBackOfficePage() {
                 </div>
               </div>
             )}
-          </>
-        )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
