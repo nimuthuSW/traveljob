@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" fill="none">
+  <defs>
+    <linearGradient id="oceanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B4F6C" />
+      <stop offset="100%" stop-color="#07364B" />
+    </linearGradient>
+    <linearGradient id="coralGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B4A" />
+      <stop offset="100%" stop-color="#F4A261" />
+    </linearGradient>
+  </defs>
+
+  <!-- Emblem Container (Location Pin + Compass + Mountain + Paper Plane) -->
+  <g transform="translate(8, 6)">
+    <!-- Outer Compass Ring -->
+    <circle cx="42" cy="38" r="28" stroke="#0B4F6C" stroke-width="4.5" fill="#F8FAFC" />
+    <!-- Compass Ticks -->
+    <path d="M42 2 L45 10 L39 10 Z" fill="#0B4F6C" />
+    <path d="M8 38 L16 35 L16 41 Z" fill="#0B4F6C" />
+    <path d="M18 14 L24 18 L20 22 Z" fill="#0B4F6C" />
+    <path d="M66 62 L60 58 L64 54 Z" fill="#F4A261" />
+
+    <!-- Mountain Peaks Inside Circle -->
+    <path d="M18 46 L33 22 L44 38 L51 28 L64 46 Z" fill="url(#oceanGrad)" />
+    <path d="M33 22 L38 30 L33 28 L29 31 Z" fill="#FFFFFF" />
+
+    <!-- Lower Pin Base & Trail -->
+    <path d="M16 48 C22 62, 42 78, 42 78 C42 78, 62 62, 68 48 L46 40 L32 52 L40 38 Z" fill="url(#coralGrad)" />
+
+    <!-- Dynamic Paper Airplane Breaking Out Top-Right -->
+    <path d="M38 36 L76 20 L58 54 L49 42 L43 50 L44 39 Z" fill="#0B4F6C" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" />
+    <path d="M49 42 L76 20 L58 54 Z" fill="#F4A261" />
+
+    <!-- Ground Pin Ring -->
+    <ellipse cx="42" cy="80" rx="16" ry="3.5" stroke="#F4A261" stroke-width="2.5" fill="none" />
+  </g>
+
+  <!-- Wordmark: TRAVELJOB -->
+  <text x="100" y="54" font-family="'Montserrat', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif" font-size="38" font-weight="800" letter-spacing="-0.5">
+    <tspan fill="#0B4F6C">TRAVEL</tspan><tspan fill="#FF6B4A">JOB</tspan>
+  </text>
+
+  <!-- Tagline -->
+  <text x="102" y="74" font-family="'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="600" fill="#475569" letter-spacing="2.4">
+    YOUR NEXT ADVENTURE STARTS HERE
+  </text>
+</svg>
