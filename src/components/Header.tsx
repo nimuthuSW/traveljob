@@ -50,13 +50,13 @@ export function Header() {
           </Link>
 
           <nav aria-label="Primary Navigation">
-            <ul className="nav-links" style={{ gap: '0.2rem', flexWrap: 'wrap' }}>
+            <ul className="nav-links" style={{ gap: '0.1rem', flexWrap: 'nowrap' }}>
               <li>
                 <Link
                   href="/"
                   id="nav-link-home"
                   className={`nav-link ${pathname === '/' ? 'active' : ''}`}
-                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
                 >
                   Home
                 </Link>
@@ -66,7 +66,7 @@ export function Header() {
                   href="/tours"
                   id="nav-link-tours"
                   className={`nav-link ${pathname.startsWith('/tours') ? 'active' : ''}`}
-                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
                 >
                   Tours
                 </Link>
@@ -76,7 +76,7 @@ export function Header() {
                   href="/hotels"
                   id="nav-link-hotels"
                   className={`nav-link ${pathname.startsWith('/hotels') ? 'active' : ''}`}
-                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
                 >
                   Hotels
                 </Link>
@@ -86,7 +86,7 @@ export function Header() {
                   href="/vehicles"
                   id="nav-link-vehicles"
                   className={`nav-link ${pathname.startsWith('/vehicles') ? 'active' : ''}`}
-                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
                 >
                   Vehicles
                 </Link>
@@ -96,7 +96,7 @@ export function Header() {
                   href="/spaces"
                   id="nav-link-spaces"
                   className={`nav-link ${pathname.startsWith('/spaces') ? 'active' : ''}`}
-                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
                 >
                   Spaces
                 </Link>
@@ -106,7 +106,7 @@ export function Header() {
                   href="/events"
                   id="nav-link-events"
                   className={`nav-link ${pathname.startsWith('/events') ? 'active' : ''}`}
-                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
                 >
                   Events
                 </Link>
@@ -116,7 +116,7 @@ export function Header() {
                   href="/destinations"
                   id="nav-link-destinations"
                   className={`nav-link ${pathname.startsWith('/destinations') ? 'active' : ''}`}
-                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
                 >
                   Destinations
                 </Link>
@@ -126,7 +126,7 @@ export function Header() {
                   href="/gallery"
                   id="nav-link-gallery"
                   className={`nav-link ${pathname.startsWith('/gallery') ? 'active' : ''}`}
-                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
                 >
                   Gallery
                 </Link>
@@ -136,7 +136,7 @@ export function Header() {
                   href="/blogs"
                   id="nav-link-blogs"
                   className={`nav-link ${pathname.startsWith('/blog') ? 'active' : ''}`}
-                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
                 >
                   Blogs
                 </Link>
@@ -146,7 +146,7 @@ export function Header() {
                   href="/bookings"
                   id="nav-link-bookings"
                   className={`nav-link ${pathname.startsWith('/bookings') ? 'active' : ''}`}
-                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.84rem' }}
+                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
                 >
                   Bookings
                 </Link>

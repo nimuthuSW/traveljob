@@ -28,7 +28,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
   );
 
   // Sidebar mode: 'QUOTE' (Package Tailor-Made Quote) vs 'BOOK' (Instant Online Booking)
-  const [sidebarMode, setSidebarMode] = useState<'BOOK' | 'QUOTE'>('BOOK');
+  const [sidebarMode, setSidebarMode] = useState<'BOOK' | 'QUOTE'>('QUOTE');
 
   // Quote form state & validation
   const [quoteName, setQuoteName] = useState('');
@@ -394,152 +394,157 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
           </div>
         </div>
 
-        {/* HERO PHOTO CAROUSEL WITH PREVIOUS / NEXT & THUMBNAILS */}
-        <div style={{ marginBottom: '2rem' }}>
-          <div
-            style={{
-              height: '430px',
-              borderRadius: 'var(--radius-lg)',
-              overflow: 'hidden',
-              position: 'relative',
-              background: 'var(--bg-dark-ink)',
-            }}
-          >
-            <img
-              src={activePhoto}
-              alt={`${tour.title} slide ${photoIdx + 1}`}
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-
-            {/* Previous / Next Controls */}
-            {allPhotos.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={handlePrevPhoto}
-                  style={{
-                    position: 'absolute',
-                    left: '1rem',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'rgba(6, 22, 33, 0.78)',
-                    color: '#fff',
-                    border: '1px solid rgba(255,255,255,0.25)',
-                    borderRadius: '99px',
-                    padding: '0.5rem 0.95rem',
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  ← Previous
-                </button>
-                <button
-                  type="button"
-                  onClick={handleNextPhoto}
-                  style={{
-                    position: 'absolute',
-                    right: '1rem',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'rgba(6, 22, 33, 0.78)',
-                    color: '#fff',
-                    border: '1px solid rgba(255,255,255,0.25)',
-                    borderRadius: '99px',
-                    padding: '0.5rem 0.95rem',
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Next →
-                </button>
-              </>
-            )}
-
-            <div
-              style={{
-                position: 'absolute',
-                bottom: '0.9rem',
-                left: '1.1rem',
-                right: '1.1rem',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                pointerEvents: 'none',
-              }}
-            >
-              <span
-                style={{
-                  background: 'rgba(6, 22, 33, 0.82)',
-                  color: '#fff',
-                  padding: '0.3rem 0.75rem',
-                  borderRadius: '6px',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                }}
-              >
-                {tour.country} • {citiesVisited.join(' → ')}
-              </span>
-              <span
-                style={{
-                  background: 'rgba(6, 22, 33, 0.82)',
-                  color: '#fff',
-                  padding: '0.25rem 0.65rem',
-                  borderRadius: '99px',
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '0.75rem',
-                }}
-              >
-                {photoIdx + 1} / {allPhotos.length}
-              </span>
-            </div>
-          </div>
-
-          {allPhotos.length > 1 && (
-            <div
-              style={{
-                display: 'flex',
-                gap: '0.65rem',
-                marginTop: '0.65rem',
-                overflowX: 'auto',
-              }}
-            >
-              {allPhotos.map((imgUrl, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setPhotoIdx(idx)}
-                  style={{
-                    width: '120px',
-                    height: '72px',
-                    borderRadius: 'var(--radius-sm)',
-                    overflow: 'hidden',
-                    border:
-                      photoIdx === idx
-                        ? '2.5px solid var(--color-ocean)'
-                        : '1px solid var(--border-subtle)',
-                    padding: 0,
-                    cursor: 'pointer',
-                    flexShrink: 0,
-                    background: 'none',
-                  }}
-                >
-                  <img
-                    src={imgUrl}
-                    alt={`${tour.title} thumbnail ${idx + 1}`}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* MAIN 2-COLUMN PACKAGE PACKAGE LAYOUT */}
+        {/* MAIN 2-COLUMN PACKAGE LAYOUT: IMAGE + SUMMARY ON LEFT, GET A QUOTE BOX AT TOP RIGHT */}
         <div className="detail-layout">
-          {/* LEFT COLUMN: TOUR SUMMARY, DAY-BY-DAY CITY BREAKDOWN, TOUR MAP, INCLUSIONS/EXCLUSIONS/CONDITIONS */}
-          <div>
+          {/* LEFT COLUMN: HERO PHOTO CAROUSEL, TOUR SUMMARY, DAY-BY-DAY CITY BREAKDOWN, INCLUSIONS */}
+          <div style={{ minWidth: 0 }}>
+            {/* HERO PHOTO CAROUSEL WITH PREVIOUS / NEXT & THUMBNAILS */}
+            <div style={{ marginBottom: '1.6rem' }}>
+              <div
+                style={{
+                  height: '350px',
+                  borderRadius: 'var(--radius-lg)',
+                  overflow: 'hidden',
+                  position: 'relative',
+                  background: 'var(--bg-dark-ink)',
+                }}
+              >
+                <img
+                  src={activePhoto}
+                  alt={`${tour.title} slide ${photoIdx + 1}`}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+
+                {/* Previous / Next Controls */}
+                {allPhotos.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handlePrevPhoto}
+                      style={{
+                        position: 'absolute',
+                        left: '0.85rem',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'rgba(6, 22, 33, 0.78)',
+                        color: '#fff',
+                        border: '1px solid rgba(255,255,255,0.25)',
+                        borderRadius: '99px',
+                        padding: '0.42rem 0.85rem',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      ← Previous
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNextPhoto}
+                      style={{
+                        position: 'absolute',
+                        right: '0.85rem',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'rgba(6, 22, 33, 0.78)',
+                        color: '#fff',
+                        border: '1px solid rgba(255,255,255,0.25)',
+                        borderRadius: '99px',
+                        padding: '0.42rem 0.85rem',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Next →
+                    </button>
+                  </>
+                )}
+
+                <div
+                  style={{
+                    position: 'absolute',
+                    bottom: '0.75rem',
+                    left: '0.9rem',
+                    right: '0.9rem',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    pointerEvents: 'none',
+                  }}
+                >
+                  <span
+                    style={{
+                      background: 'rgba(6, 22, 33, 0.82)',
+                      color: '#fff',
+                      padding: '0.28rem 0.65rem',
+                      borderRadius: '6px',
+                      fontSize: '0.74rem',
+                      fontWeight: 600,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {tour.country} • {citiesVisited.join(' → ')}
+                  </span>
+                  <span
+                    style={{
+                      background: 'rgba(6, 22, 33, 0.82)',
+                      color: '#fff',
+                      padding: '0.22rem 0.6rem',
+                      borderRadius: '99px',
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: '0.72rem',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {photoIdx + 1} / {allPhotos.length}
+                  </span>
+                </div>
+              </div>
+
+              {allPhotos.length > 1 && (
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: '0.55rem',
+                    marginTop: '0.55rem',
+                    overflowX: 'auto',
+                  }}
+                >
+                  {allPhotos.map((imgUrl, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setPhotoIdx(idx)}
+                      style={{
+                        width: '104px',
+                        height: '62px',
+                        borderRadius: 'var(--radius-sm)',
+                        overflow: 'hidden',
+                        border:
+                          photoIdx === idx
+                            ? '2.5px solid var(--color-ocean)'
+                            : '1px solid var(--border-subtle)',
+                        padding: 0,
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                        background: 'none',
+                      }}
+                    >
+                      <img
+                        src={imgUrl}
+                        alt={`${tour.title} thumbnail ${idx + 1}`}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* 1. Tailor-made TOUR SUMMARY BLOCK */}
             <section
               style={{
@@ -1507,7 +1512,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
               </div>
             </div>
 
-            {/* MODE SWITCHER: BOOK ONLINE vs GET A QUOTE */}
+            {/* MODE SWITCHER: GET A QUOTE vs BOOK ONLINE */}
             <div
               style={{
                 display: 'grid',
@@ -1516,26 +1521,6 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
                 marginBottom: '1.1rem',
               }}
             >
-              <button
-                type="button"
-                onClick={() => setSidebarMode('BOOK')}
-                style={{
-                  padding: '0.55rem 0.65rem',
-                  borderRadius: 'var(--radius-sm)',
-                  fontSize: '0.8rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  border:
-                    sidebarMode === 'BOOK'
-                      ? '1.5px solid var(--color-ocean)'
-                      : '1px solid var(--border-subtle)',
-                  background:
-                    sidebarMode === 'BOOK' ? 'var(--color-ocean)' : 'var(--bg-canvas)',
-                  color: sidebarMode === 'BOOK' ? '#fff' : 'var(--text-primary)',
-                }}
-              >
-                Book Online
-              </button>
               <button
                 type="button"
                 onClick={() => setSidebarMode('QUOTE')}
@@ -1555,6 +1540,26 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
                 }}
               >
                 Get a Quote
+              </button>
+              <button
+                type="button"
+                onClick={() => setSidebarMode('BOOK')}
+                style={{
+                  padding: '0.55rem 0.65rem',
+                  borderRadius: 'var(--radius-sm)',
+                  fontSize: '0.8rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  border:
+                    sidebarMode === 'BOOK'
+                      ? '1.5px solid var(--color-ocean)'
+                      : '1px solid var(--border-subtle)',
+                  background:
+                    sidebarMode === 'BOOK' ? 'var(--color-ocean)' : 'var(--bg-canvas)',
+                  color: sidebarMode === 'BOOK' ? '#fff' : 'var(--text-primary)',
+                }}
+              >
+                Book Online
               </button>
             </div>
 
