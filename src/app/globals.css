@@ -62,6 +62,8 @@ html {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 body {
@@ -73,6 +75,8 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 a {
@@ -578,7 +582,7 @@ h1, h2, h3, h4 {
 /* Tour Cards Grid */
 .tours-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
   gap: 1.75rem;
 }
 
@@ -840,7 +844,7 @@ h1, h2, h3, h4 {
 /* Editorial Blog Cards */
 .blog-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 1.75rem;
 }
 
@@ -1315,65 +1319,6 @@ h1, h2, h3, h4 {
   flex: 1;
 }
 
-/* Responsive Breakpoints */
-@media (max-width: 1024px) {
-  .admin-desktop-shell {
-    grid-template-columns: 230px minmax(0, 1fr);
-  }
-  .detail-layout {
-    grid-template-columns: 1fr;
-  }
-  .booking-sidebar-sticky {
-    position: static;
-  }
-  .search-dock {
-    grid-template-columns: 1fr 1fr;
-  }
-  .trust-strip {
-    grid-template-columns: 1fr 1fr;
-  }
-  .footer-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-@media (max-width: 720px) {
-  .admin-desktop-shell {
-    grid-template-columns: 1fr;
-  }
-  .admin-sidebar {
-    position: static;
-    height: auto;
-  }
-  .nav-links {
-    display: none;
-  }
-  .search-dock {
-    grid-template-columns: 1fr;
-  }
-  .search-field {
-    border-right: none;
-    border-bottom: 1px solid var(--border-subtle);
-    padding-bottom: 0.6rem;
-    padding-right: 0;
-  }
-  .trust-strip {
-    grid-template-columns: 1fr;
-  }
-  .tours-grid {
-    grid-template-columns: 1fr;
-  }
-  .footer-grid {
-    grid-template-columns: 1fr;
-  }
-  .aura-listing-layout {
-    grid-template-columns: 1fr !important;
-  }
-  .aura-list-card {
-    grid-template-columns: 1fr !important;
-  }
-}
-
 /* ==========================================================================
    TravelJob Style Catalog Listing Layout (Filters & Views Sidebar + Grid/List)
    ========================================================================== */
@@ -1392,6 +1337,7 @@ h1, h2, h3, h4 {
   font-size: 0.8rem;
   color: rgba(255, 255, 255, 0.72);
   margin-bottom: 0.4rem;
+  flex-wrap: wrap;
 }
 
 .aura-breadcrumb a {
@@ -1550,6 +1496,7 @@ h1, h2, h3, h4 {
   justify-content: center;
   gap: 0.45rem;
   margin-top: 2.25rem;
+  flex-wrap: wrap;
 }
 
 .aura-page-btn {
@@ -1575,5 +1522,328 @@ h1, h2, h3, h4 {
   border-color: var(--color-ocean);
   color: #ffffff;
 }
+
+/* ==========================================================================
+   Mobile Navigation Drawer & Responsive Layout Utilities
+   ========================================================================== */
+
+.mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--color-ocean);
+  color: var(--color-ocean);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mobile-menu-btn:hover {
+  background: var(--color-ocean-soft);
+}
+
+.mobile-nav-drawer {
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 2px solid var(--color-ocean);
+  padding: 1rem 0 1.25rem;
+  box-shadow: var(--shadow-md);
+  animation: mobileDrawerSlide 0.18s ease-out;
+}
+
+@keyframes mobileDrawerSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mobile-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+}
+
+.mobile-nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mobile-nav-item.active {
+  background: var(--color-ocean);
+  border-color: var(--color-ocean);
+  color: #ffffff;
+}
+
+.mobile-nav-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Responsive Grid Helpers */
+.resp-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.resp-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65rem;
+}
+
+.voucher-body-grid {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 2rem;
+  align-items: start;
+}
+
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+.admin-scanner-grid {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.admin-catalog-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 460px;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tour-hero-carousel-box {
+  height: 350px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  position: relative;
+  background: var(--bg-dark-ink);
+}
+
+/* ==========================================================================
+   Comprehensive Responsive Breakpoints (Tablet & Mobile)
+   ========================================================================== */
+
+@media (max-width: 1120px) {
+  .desktop-nav {
+    display: none;
+  }
+  .hide-on-mobile-nav {
+    display: none !important;
+  }
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+  .detail-layout {
+    grid-template-columns: 1fr;
+    gap: 1.85rem;
+  }
+  .booking-sidebar-sticky {
+    position: static;
+  }
+  .admin-catalog-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 960px) {
+  .admin-desktop-shell {
+    grid-template-columns: 1fr;
+  }
+  .admin-sidebar {
+    position: static;
+    height: auto;
+    padding: 1rem;
+  }
+  .admin-sidebar-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .admin-sidebar-btn {
+    width: auto;
+    padding: 0.45rem 0.7rem;
+    font-size: 0.8rem;
+  }
+  .admin-desktop-topbar,
+  .admin-desktop-canvas {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+  .admin-kpi-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  .admin-scanner-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .aura-listing-layout {
+    grid-template-columns: 1fr !important;
+    gap: 1.35rem;
+  }
+  .aura-filter-sidebar {
+    position: static;
+    top: auto;
+  }
+  .search-dock {
+    grid-template-columns: 1fr 1fr;
+  }
+  .trust-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.75rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 0 1rem;
+  }
+  .section {
+    padding: 2.5rem 0;
+  }
+  .nav-inner {
+    height: 66px;
+    gap: 0.65rem;
+  }
+  .brand-logo-img {
+    height: 36px;
+  }
+  .nav-actions {
+    gap: 0.45rem;
+  }
+  .currency-select {
+    padding: 0.4rem 1.7rem 0.4rem 0.55rem;
+    font-size: 0.78rem;
+  }
+  .wishlist-trigger {
+    padding: 0.4rem 0.65rem;
+    font-size: 0.8rem;
+  }
+  .hero-section {
+    padding: 1.15rem 0 2.25rem;
+  }
+  .hero-frame {
+    min-height: 440px;
+    padding: 1.35rem;
+    border-radius: var(--radius-lg);
+  }
+  .search-dock {
+    grid-template-columns: 1fr;
+    padding: 1rem;
+    gap: 0.75rem;
+  }
+  .search-field {
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 0.6rem;
+    padding-right: 0;
+  }
+  .trust-strip {
+    grid-template-columns: 1fr;
+    padding: 1rem;
+    gap: 0.9rem;
+  }
+  .tours-grid,
+  .blog-grid,
+  .destinations-grid {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+  .aura-list-card {
+    grid-template-columns: 1fr !important;
+  }
+  .aura-list-card > div:first-child {
+    min-height: 200px;
+    max-height: 230px;
+  }
+  .tour-hero-carousel-box {
+    height: clamp(215px, 56vw, 320px) !important;
+  }
+  .voucher-body-grid {
+    grid-template-columns: 1fr !important;
+    padding: 1.25rem !important;
+    gap: 1.35rem !important;
+  }
+  .resp-grid-3 {
+    grid-template-columns: 1fr !important;
+  }
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 1.65rem;
+  }
+  .drawer-panel {
+    max-width: 100%;
+    padding: 1.25rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .hide-on-xs {
+    display: none !important;
+  }
+  .topbar-announcement {
+    font-size: 0.74rem;
+    padding: 0.4rem 0.75rem;
+    gap: 0.35rem;
+  }
+  .mobile-nav-grid {
+    grid-template-columns: 1fr;
+  }
+  .resp-grid-2,
+  .plan-selector,
+  .admin-kpi-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .tour-card-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+  .tour-card-footer .btn {
+    width: 100%;
+  }
+  .btn-lg {
+    padding: 0.85rem 1.15rem;
+    font-size: 0.92rem;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 
 

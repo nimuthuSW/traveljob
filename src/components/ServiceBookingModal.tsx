@@ -168,7 +168,7 @@ export function ServiceBookingModal({
               {fieldErrors.fullName && <div className="field-error-msg">{fieldErrors.fullName}</div>}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <div className="resp-grid-2">
               <div>
                 <label className="form-label">Email Address *</label>
                 <input
@@ -200,7 +200,7 @@ export function ServiceBookingModal({
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <div className="resp-grid-2">
               <div>
                 <label className="form-label">Preferred Date *</label>
                 <input

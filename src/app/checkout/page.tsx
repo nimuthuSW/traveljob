@@ -528,14 +528,7 @@ function CheckoutFlowContent() {
               </div>
 
               {/* GATEWAY TABS: STRIPE, PAYPAL, PAYHERE */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(3, 1fr)',
-                  gap: '0.65rem',
-                  marginBottom: '1.35rem',
-                }}
-              >
+              <div className="resp-grid-3" style={{ marginBottom: '1.35rem' }}>
                 {[
                   {
                     id: 'STRIPE' as PaymentGatewayType,
@@ -582,6 +575,8 @@ function CheckoutFlowContent() {
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '0.4rem',
                       marginBottom: '1rem',
                     }}
                   >
@@ -612,7 +607,7 @@ function CheckoutFlowContent() {
                     )}
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="resp-grid-2" style={{ gap: '1rem' }}>
                     <div className="form-group" style={{ marginBottom: 0 }}>
                       <label htmlFor="stripe-card-expiry" className="form-label">
                         Expiration Date *

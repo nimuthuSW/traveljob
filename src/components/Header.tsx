@@ -1,13 +1,33 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CURRENCIES, CurrencyCode } from '@/lib/data';
 import { usePreferences } from '@/context/PreferencesContext';
 
+const NAV_ITEMS = [
+  { href: '/', label: 'Home', id: 'nav-link-home', match: (p: string) => p === '/' },
+  { href: '/tours', label: 'Tours', id: 'nav-link-tours', match: (p: string) => p.startsWith('/tours') },
+  { href: '/hotels', label: 'Hotels', id: 'nav-link-hotels', match: (p: string) => p.startsWith('/hotels') },
+  { href: '/vehicles', label: 'Vehicles', id: 'nav-link-vehicles', match: (p: string) => p.startsWith('/vehicles') },
+  { href: '/spaces', label: 'Spaces', id: 'nav-link-spaces', match: (p: string) => p.startsWith('/spaces') },
+  { href: '/events', label: 'Events', id: 'nav-link-events', match: (p: string) => p.startsWith('/events') },
+  {
+    href: '/destinations',
+    label: 'Destinations',
+    id: 'nav-link-destinations',
+    match: (p: string) => p.startsWith('/destinations'),
+  },
+  { href: '/gallery', label: 'Gallery', id: 'nav-link-gallery', match: (p: string) => p.startsWith('/gallery') },
+  { href: '/blogs', label: 'Blogs', id: 'nav-link-blogs', match: (p: string) => p.startsWith('/blog') },
+  { href: '/bookings', label: 'Bookings', id: 'nav-link-bookings', match: (p: string) => p.startsWith('/bookings') },
+];
+
 export function Header() {
-  const pathname = usePathname();
+  const pathname = usePathname() || '/';
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   const {
     currency,
     setCurrency,
@@ -19,6 +39,10 @@ export function Header() {
     currentUser,
     catalogTours: TOURS,
   } = usePreferences();
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [pathname]);
 
   const wishlistedTours = TOURS.filter((t) => wishlistSlugs.includes(t.slug));
   const fullyVerified = Boolean(currentUser?.emailVerified && currentUser?.phoneVerified);
@@ -36,7 +60,7 @@ export function Header() {
             Direct-Booking Advantage: Reserve any multi-day expedition with a{' '}
             <strong>25% Deposit</strong> &amp; 72-hour free cancellation.
           </span>
-          <span>
+          <span className="topbar-promo-pill">
             Use Founder Code <span className="topbar-code">WANDERLUST10</span> for 10% off
           </span>
         </div>
@@ -50,108 +74,20 @@ export function Header() {
             />
           </Link>
 
-          <nav aria-label="Primary Navigation">
+          <nav aria-label="Primary Navigation" className="desktop-nav">
             <ul className="nav-links" style={{ gap: '0.1rem', flexWrap: 'nowrap' }}>
-              <li>
-                <Link
-                  href="/"
-                  id="nav-link-home"
-                  className={`nav-link ${pathname === '/' ? 'active' : ''}`}
-                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
-                >
-                  Home
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/tours"
-                  id="nav-link-tours"
-                  className={`nav-link ${pathname.startsWith('/tours') ? 'active' : ''}`}
-                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
-                >
-                  Tours
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/hotels"
-                  id="nav-link-hotels"
-                  className={`nav-link ${pathname.startsWith('/hotels') ? 'active' : ''}`}
-                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
-                >
-                  Hotels
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/vehicles"
-                  id="nav-link-vehicles"
-                  className={`nav-link ${pathname.startsWith('/vehicles') ? 'active' : ''}`}
-                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
-                >
-                  Vehicles
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/spaces"
-                  id="nav-link-spaces"
-                  className={`nav-link ${pathname.startsWith('/spaces') ? 'active' : ''}`}
-                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
-                >
-                  Spaces
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/events"
-                  id="nav-link-events"
-                  className={`nav-link ${pathname.startsWith('/events') ? 'active' : ''}`}
-                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
-                >
-                  Events
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/destinations"
-                  id="nav-link-destinations"
-                  className={`nav-link ${pathname.startsWith('/destinations') ? 'active' : ''}`}
-                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
-                >
-                  Destinations
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/gallery"
-                  id="nav-link-gallery"
-                  className={`nav-link ${pathname.startsWith('/gallery') ? 'active' : ''}`}
-                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
-                >
-                  Gallery
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/blogs"
-                  id="nav-link-blogs"
-                  className={`nav-link ${pathname.startsWith('/blog') ? 'active' : ''}`}
-                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
-                >
-                  Blogs
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/bookings"
-                  id="nav-link-bookings"
-                  className={`nav-link ${pathname.startsWith('/bookings') ? 'active' : ''}`}
-                  style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
-                >
-                  Bookings
-                </Link>
-              </li>
+              {NAV_ITEMS.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    id={item.id}
+                    className={`nav-link ${item.match(pathname) ? 'active' : ''}`}
+                    style={{ padding: '0.4rem 0.5rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </nav>
 
@@ -183,14 +119,14 @@ export function Header() {
               <span aria-hidden="true" style={{ color: 'var(--color-coral)' }}>
                 ♥
               </span>
-              <span>Saved</span>
+              <span className="hide-on-xs">Saved</span>
               <span className="wishlist-count">{wishlistSlugs.length}</span>
             </button>
 
             <Link
               href="/auth"
               id="header-auth-btn"
-              className="wishlist-trigger"
+              className="wishlist-trigger hide-on-mobile-nav"
               style={{
                 borderColor: fullyVerified ? 'var(--color-pine)' : 'var(--color-ocean)',
                 background: fullyVerified ? 'var(--color-pine-soft)' : 'var(--bg-surface)',
@@ -232,8 +168,68 @@ export function Header() {
                 </>
               )}
             </Link>
+
+            <button
+              type="button"
+              id="mobile-menu-toggle-btn"
+              className="mobile-menu-btn"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              aria-expanded={isMobileMenuOpen}
+              aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            >
+              <span style={{ fontSize: '1.1rem', lineHeight: 1 }}>
+                {isMobileMenuOpen ? '✕' : '☰'}
+              </span>
+              <span className="hide-on-xs" style={{ fontSize: '0.78rem', fontWeight: 800 }}>
+                {isMobileMenuOpen ? 'Close' : 'Menu'}
+              </span>
+            </button>
           </div>
         </div>
+
+        {/* MOBILE & TABLET NAVIGATION DRAWER */}
+        {isMobileMenuOpen && (
+          <div className="mobile-nav-drawer" role="region" aria-label="Mobile Navigation Menu">
+            <div className="container">
+              <div className="mobile-nav-grid">
+                {NAV_ITEMS.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`mobile-nav-item ${item.match(pathname) ? 'active' : ''}`}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    <span>{item.label}</span>
+                    <span style={{ fontSize: '0.8rem', opacity: 0.65 }}>→</span>
+                  </Link>
+                ))}
+              </div>
+
+              <div className="mobile-nav-footer">
+                <Link
+                  href="/auth"
+                  className="btn btn-ocean btn-sm"
+                  style={{ flex: 1, justifyContent: 'center' }}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  {currentUser
+                    ? `${currentUser.fullName.split(' ')[0]} (${fullyVerified ? '✓ Verified' : 'Verify OTP'})`
+                    : 'G • Sign In / Verify Account'}
+                </Link>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    setIsWishlistOpen(true);
+                  }}
+                >
+                  ♥ Saved ({wishlistSlugs.length})
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </header>
 
       {isWishlistOpen && (

@@ -413,15 +413,7 @@ export function TourDetailClient({
           <div style={{ minWidth: 0 }}>
             {/* HERO PHOTO CAROUSEL WITH PREVIOUS / NEXT & THUMBNAILS */}
             <div style={{ marginBottom: '1.6rem' }}>
-              <div
-                style={{
-                  height: '350px',
-                  borderRadius: 'var(--radius-lg)',
-                  overflow: 'hidden',
-                  position: 'relative',
-                  background: 'var(--bg-dark-ink)',
-                }}
-              >
+              <div className="tour-hero-carousel-box">
                 <img
                   src={activePhoto}
                   alt={`${tour.title} slide ${photoIdx + 1}`}

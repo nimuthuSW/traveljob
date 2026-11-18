@@ -1908,13 +1908,7 @@ export default function AdminBackOfficePage() {
               {/* 1. OVERVIEW */}
               {activeTab === 'OVERVIEW' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(4, 1fr)',
-                      gap: '1rem',
-                    }}
-                  >
+                  <div className="admin-kpi-grid">
                     <div
                       style={{
                         background: 'var(--bg-surface)',
@@ -1998,7 +1992,7 @@ export default function AdminBackOfficePage() {
                     <div style={{ fontWeight: 700, fontSize: '0.92rem', marginBottom: '0.85rem' }}>
                       Catalog Inventory Summary (Click any section to add, edit, or remove items)
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem' }}>
+                    <div className="admin-kpi-grid" style={{ gap: '0.75rem' }}>
                       {(
                         [
                           { id: 'TOURS', label: 'Tours', count: catalogTours.length },
@@ -2042,7 +2036,7 @@ export default function AdminBackOfficePage() {
                       background: 'var(--bg-surface)',
                       border: '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
-                      overflow: 'hidden',
+                      overflowX: 'auto',
                     }}
                   >
                     <div
@@ -2119,7 +2113,7 @@ export default function AdminBackOfficePage() {
                     background: 'var(--bg-surface)',
                     border: '1px solid var(--border-subtle)',
                     borderRadius: 'var(--radius-md)',
-                    overflow: 'hidden',
+                    overflowX: 'auto',
                   }}
                 >
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -2227,7 +2221,7 @@ export default function AdminBackOfficePage() {
 
               {/* 3. CHECK-IN SCANNER */}
               {activeTab === 'SCANNER' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '380px 1fr', gap: '1.5rem' }}>
+                <div className="admin-scanner-grid">
                   <div
                     style={{
                       background: 'var(--bg-surface)',
@@ -2321,13 +2315,13 @@ export default function AdminBackOfficePage() {
                   4. TOURS MANAGEMENT (CREATE + FULL EDIT OF EVERY TOUR & DAY)
                  ================================================================ */}
               {activeTab === 'TOURS' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 480px', gap: '1.5rem', alignItems: 'start' }}>
+                <div className="admin-catalog-grid">
                   <div
                     style={{
                       background: 'var(--bg-surface)',
                       border: '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
-                      overflow: 'hidden',
+                      overflowX: 'auto',
                     }}
                   >
                     <div
@@ -3175,13 +3169,13 @@ export default function AdminBackOfficePage() {
                   5. HOTELS MANAGEMENT (CREATE + FULL EDIT)
                  ================================================================ */}
               {activeTab === 'HOTELS' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 440px', gap: '1.5rem', alignItems: 'start' }}>
+                <div className="admin-catalog-grid">
                   <div
                     style={{
                       background: 'var(--bg-surface)',
                       border: '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
-                      overflow: 'hidden',
+                      overflowX: 'auto',
                     }}
                   >
                     <div
@@ -3486,13 +3480,13 @@ export default function AdminBackOfficePage() {
                   6. VEHICLES MANAGEMENT (CREATE + FULL EDIT)
                  ================================================================ */}
               {activeTab === 'VEHICLES' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 440px', gap: '1.5rem', alignItems: 'start' }}>
+                <div className="admin-catalog-grid">
                   <div
                     style={{
                       background: 'var(--bg-surface)',
                       border: '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
-                      overflow: 'hidden',
+                      overflowX: 'auto',
                     }}
                   >
                     <div
@@ -3786,13 +3780,13 @@ export default function AdminBackOfficePage() {
                   7. SPACES MANAGEMENT (CREATE + FULL EDIT)
                  ================================================================ */}
               {activeTab === 'SPACES' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 440px', gap: '1.5rem', alignItems: 'start' }}>
+                <div className="admin-catalog-grid">
                   <div
                     style={{
                       background: 'var(--bg-surface)',
                       border: '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
-                      overflow: 'hidden',
+                      overflowX: 'auto',
                     }}
                   >
                     <div
@@ -4056,13 +4050,13 @@ export default function AdminBackOfficePage() {
                   8. EVENTS MANAGEMENT (CREATE + FULL EDIT)
                  ================================================================ */}
               {activeTab === 'EVENTS' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 440px', gap: '1.5rem', alignItems: 'start' }}>
+                <div className="admin-catalog-grid">
                   <div
                     style={{
                       background: 'var(--bg-surface)',
                       border: '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
-                      overflow: 'hidden',
+                      overflowX: 'auto',
                     }}
                   >
                     <div
@@ -4343,13 +4337,13 @@ export default function AdminBackOfficePage() {
                   9. DESTINATIONS MANAGEMENT (CREATE + FULL EDIT)
                  ================================================================ */}
               {activeTab === 'DESTINATIONS' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 440px', gap: '1.5rem', alignItems: 'start' }}>
+                <div className="admin-catalog-grid">
                   <div
                     style={{
                       background: 'var(--bg-surface)',
                       border: '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
-                      overflow: 'hidden',
+                      overflowX: 'auto',
                     }}
                   >
                     <div
@@ -4576,13 +4570,13 @@ export default function AdminBackOfficePage() {
                   10. GALLERY MANAGEMENT (CREATE + FULL EDIT)
                  ================================================================ */}
               {activeTab === 'GALLERY' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 440px', gap: '1.5rem', alignItems: 'start' }}>
+                <div className="admin-catalog-grid">
                   <div
                     style={{
                       background: 'var(--bg-surface)',
                       border: '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
-                      overflow: 'hidden',
+                      overflowX: 'auto',
                     }}
                   >
                     <div
@@ -4789,13 +4783,13 @@ export default function AdminBackOfficePage() {
                   11. BLOGS MANAGEMENT (CREATE + FULL EDIT)
                  ================================================================ */}
               {activeTab === 'BLOGS' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 440px', gap: '1.5rem', alignItems: 'start' }}>
+                <div className="admin-catalog-grid">
                   <div
                     style={{
                       background: 'var(--bg-surface)',
                       border: '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
-                      overflow: 'hidden',
+                      overflowX: 'auto',
                     }}
                   >
                     <div

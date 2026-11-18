@@ -257,15 +257,7 @@ export default function BookingVoucherPage({
           </div>
 
           {/* VOUCHER BODY */}
-          <div
-            style={{
-              padding: '2rem',
-              display: 'grid',
-              gridTemplateColumns: '1fr 220px',
-              gap: '2rem',
-              alignItems: 'start',
-            }}
-          >
+          <div className="voucher-body-grid" style={{ padding: '2rem' }}>
             <div>
               <span className="eyebrow">Confirmed Experience</span>
               <h2 style={{ fontSize: '1.45rem', fontWeight: 800, marginBottom: '0.5rem' }}>
