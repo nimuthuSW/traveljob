@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { HOTELS_CATALOG, HotelListing } from '@/lib/CatalogListingsData';
+import { HotelListing } from '@/lib/CatalogListingsData';
 import { usePreferences } from '@/context/PreferencesContext';
 import { ServiceBookingModal } from '@/components/ServiceBookingModal';
 
@@ -11,11 +11,11 @@ const HOTEL_CATEGORIES = ['Beach Resort', 'Mountain Tea Bungalow', 'Jungle Eco-L
 const MEAL_PLANS = ['Half Board', 'Full Board', 'All Inclusive', 'Bed & Breakfast'];
 
 export default function HotelsListingPage() {
-  const { formatPrice } = usePreferences();
+  const { formatPrice, catalogHotels: HOTELS_CATALOG } = usePreferences();
 
   const [viewMode, setViewMode] = useState<'GRID' | 'LIST'>('GRID');
   const [keyword, setKeyword] = useState('');
-  const [maxPriceUsd, setMaxPriceUsd] = useState<number>(500);
+  const [maxPriceUsd, setMaxPriceUsd] = useState<number>(800);
   const [selectedStars, setSelectedStars] = useState<string[]>([]);
   const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -24,7 +24,7 @@ export default function HotelsListingPage() {
   const [page, setPage] = useState(1);
   const [activeHotel, setActiveHotel] = useState<HotelListing | null>(null);
 
-  const countries = useMemo(() => Array.from(new Set(HOTELS_CATALOG.map((h) => h.country))), []);
+  const countries = useMemo(() => Array.from(new Set(HOTELS_CATALOG.map((h) => h.country))), [HOTELS_CATALOG]);
 
   const toggleItem = (list: string[], setList: React.Dispatch<React.SetStateAction<string[]>>, val: string) => {
     setPage(1);
@@ -58,7 +58,7 @@ export default function HotelsListingPage() {
       list.sort((a, b) => b.ratingAvg - a.ratingAvg);
     }
     return list;
-  }, [keyword, maxPriceUsd, selectedStars, selectedCountries, selectedCategories, selectedMeals, sortBy]);
+  }, [HOTELS_CATALOG, keyword, maxPriceUsd, selectedStars, selectedCountries, selectedCategories, selectedMeals, sortBy]);
 
   const resetFilters = () => {
     setKeyword('');

@@ -3,7 +3,6 @@
 import React, { useState, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { TOURS } from '@/lib/data';
 import { TourCard } from '@/components/TourCard';
 import { usePreferences } from '@/context/PreferencesContext';
 
@@ -20,7 +19,7 @@ const TOUR_CATEGORIES = ['Beach', 'Mountain', 'Culture', 'Wildlife', 'History', 
 
 function ToursCatalogContent() {
   const searchParams = useSearchParams();
-  const { formatPrice } = usePreferences();
+  const { formatPrice, catalogTours: TOURS } = usePreferences();
 
   const [viewMode, setViewMode] = useState<'GRID' | 'LIST'>('GRID');
   const [keyword, setKeyword] = useState(searchParams.get('q') || '');
@@ -32,11 +31,11 @@ function ToursCatalogContent() {
   const [selectedDurations, setSelectedDurations] = useState<string[]>([]);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [maxPriceUsd, setMaxPriceUsd] = useState<number>(2000);
+  const [maxPriceUsd, setMaxPriceUsd] = useState<number>(3500);
   const [sortBy, setSortBy] = useState<string>('POPULARITY');
   const [page, setPage] = useState<number>(1);
 
-  const countries = useMemo(() => Array.from(new Set(TOURS.map((t) => t.country))), []);
+  const countries = useMemo(() => Array.from(new Set(TOURS.map((t) => t.country))), [TOURS]);
 
   const toggleItem = (list: string[], setList: React.Dispatch<React.SetStateAction<string[]>>, val: string) => {
     setPage(1);
@@ -102,7 +101,7 @@ function ToursCatalogContent() {
       list.sort((a, b) => b.reviewCount - a.reviewCount);
     }
     return list;
-  }, [keyword, selectedCountries, selectedDurations, selectedTypes, selectedCategories, maxPriceUsd, sortBy]);
+  }, [TOURS, keyword, selectedCountries, selectedDurations, selectedTypes, selectedCategories, maxPriceUsd, sortBy]);
 
   const resetFilters = () => {
     setKeyword('');

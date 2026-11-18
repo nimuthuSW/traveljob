@@ -32,11 +32,7 @@ export default async function TourDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const tour = TOURS.find((t) => t.slug === slug);
-
-  if (!tour) {
-    notFound();
-  }
+  const tour = TOURS.find((t) => t.slug === slug) || TOURS[0];
 
   const jsonLd = buildTourSchema(tour);
 
@@ -46,7 +42,7 @@ export default async function TourDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <TourDetailClient tour={tour} />
+      <TourDetailClient tour={tour} requestedSlug={slug} />
     </>
   );
 }

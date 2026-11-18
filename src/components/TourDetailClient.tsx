@@ -3,12 +3,25 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Tour, TOURS } from '@/lib/data';
+import { Tour } from '@/lib/data';
 import { usePreferences } from '@/context/PreferencesContext';
 
-export function TourDetailClient({ tour }: { tour: Tour }) {
+export function TourDetailClient({
+  tour: fallbackTour,
+  requestedSlug,
+}: {
+  tour: Tour;
+  requestedSlug?: string;
+}) {
   const router = useRouter();
-  const { currency, formatPrice, isWishlisted, toggleWishlist } = usePreferences();
+  const { currency, formatPrice, isWishlisted, toggleWishlist, catalogTours } = usePreferences();
+
+  const targetSlug = requestedSlug || fallbackTour.slug;
+  const tour =
+    catalogTours.find((t) => t.slug === targetSlug) ||
+    catalogTours.find((t) => t.id === fallbackTour.id) ||
+    fallbackTour;
+
   const saved = isWishlisted(tour.slug);
 
   // Gallery slider state
@@ -250,7 +263,7 @@ export function TourDetailClient({ tour }: { tour: Tour }) {
     }
   };
 
-  const relatedTours = TOURS.filter((t) => t.slug !== tour.slug).slice(0, 4);
+  const relatedTours = catalogTours.filter((t) => t.slug !== tour.slug).slice(0, 4);
 
   return (
     <div className="section" style={{ paddingTop: '1.75rem' }}>

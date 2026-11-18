@@ -2,8 +2,6 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { AURA_DESTINATIONS_CATALOG } from '@/lib/CatalogListingsData';
-import { TOURS } from '@/lib/data';
 import { usePreferences } from '@/context/PreferencesContext';
 
 const DESTINATION_TYPES: Array<'Beach' | 'Mountain' | 'Urban' | 'Nature' | 'Island' | 'Luxury'> = [
@@ -16,7 +14,11 @@ const DESTINATION_TYPES: Array<'Beach' | 'Mountain' | 'Urban' | 'Nature' | 'Isla
 ];
 
 export default function DestinationsIndexPage() {
-  const { formatPrice } = usePreferences();
+  const {
+    formatPrice,
+    catalogDestinations: AURA_DESTINATIONS_CATALOG,
+    catalogTours: TOURS,
+  } = usePreferences();
 
   const [viewMode, setViewMode] = useState<'GRID' | 'LIST'>('GRID');
   const [keyword, setKeyword] = useState('');
@@ -26,7 +28,7 @@ export default function DestinationsIndexPage() {
 
   const countries = useMemo(
     () => Array.from(new Set(AURA_DESTINATIONS_CATALOG.map((d) => d.country))),
-    []
+    [AURA_DESTINATIONS_CATALOG]
   );
 
   const toggleItem = (list: string[], setList: React.Dispatch<React.SetStateAction<string[]>>, val: string) => {
@@ -49,7 +51,7 @@ export default function DestinationsIndexPage() {
       if (selectedCountries.length > 0 && !selectedCountries.includes(dest.country)) return false;
       return true;
     });
-  }, [keyword, selectedTypes, selectedCountries]);
+  }, [AURA_DESTINATIONS_CATALOG, keyword, selectedTypes, selectedCountries]);
 
   const resetFilters = () => {
     setKeyword('');

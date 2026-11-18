@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { VEHICLES_CATALOG, VehicleListing } from '@/lib/CatalogListingsData';
+import { VehicleListing } from '@/lib/CatalogListingsData';
 import { usePreferences } from '@/context/PreferencesContext';
 import { ServiceBookingModal } from '@/components/ServiceBookingModal';
 
@@ -11,17 +11,17 @@ const WATER_TYPES = ['Boat'];
 const AIR_TYPES = ['Helicopter'];
 
 export default function VehiclesListingPage() {
-  const { formatPrice } = usePreferences();
+  const { formatPrice, catalogVehicles: VEHICLES_CATALOG } = usePreferences();
 
   const [viewMode, setViewMode] = useState<'GRID' | 'LIST'>('GRID');
   const [keyword, setKeyword] = useState('');
-  const [maxPriceUsd, setMaxPriceUsd] = useState<number>(950);
+  const [maxPriceUsd, setMaxPriceUsd] = useState<number>(1500);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [activeVehicle, setActiveVehicle] = useState<VehicleListing | null>(null);
 
-  const countries = useMemo(() => Array.from(new Set(VEHICLES_CATALOG.map((v) => v.country))), []);
+  const countries = useMemo(() => Array.from(new Set(VEHICLES_CATALOG.map((v) => v.country))), [VEHICLES_CATALOG]);
 
   const toggleItem = (list: string[], setList: React.Dispatch<React.SetStateAction<string[]>>, val: string) => {
     setPage(1);
@@ -44,7 +44,7 @@ export default function VehiclesListingPage() {
       if (selectedCountries.length > 0 && !selectedCountries.includes(v.country)) return false;
       return true;
     });
-  }, [keyword, maxPriceUsd, selectedTypes, selectedCountries]);
+  }, [VEHICLES_CATALOG, keyword, maxPriceUsd, selectedTypes, selectedCountries]);
 
   const resetFilters = () => {
     setKeyword('');

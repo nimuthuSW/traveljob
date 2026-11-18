@@ -2,11 +2,13 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { GALLERY_CATALOG, GalleryItem } from '@/lib/CatalogListingsData';
+import { GalleryItem } from '@/lib/CatalogListingsData';
+import { usePreferences } from '@/context/PreferencesContext';
 
 const GALLERY_CATEGORIES = ['ALL', 'Sri Lanka', 'Beach & Islands', 'Mountains', 'Culture & Heritage', 'Cities'];
 
 export default function GalleryListingPage() {
+  const { catalogGallery: GALLERY_CATALOG } = usePreferences();
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [keyword, setKeyword] = useState('');
   const [viewMode, setViewMode] = useState<'GRID' | 'LIST'>('GRID');
@@ -26,7 +28,7 @@ export default function GalleryListingPage() {
       }
       return true;
     });
-  }, [selectedCategory, keyword]);
+  }, [GALLERY_CATALOG, selectedCategory, keyword]);
 
   return (
     <div>

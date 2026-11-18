@@ -3,15 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { TOURS, BLOG_POSTS } from '@/lib/data';
-import {
-  HOTELS_CATALOG,
-  VEHICLES_CATALOG,
-  SPACES_CATALOG,
-  EVENTS_CATALOG,
-  AURA_DESTINATIONS_CATALOG,
-  GALLERY_CATALOG,
-} from '@/lib/CatalogListingsData';
 import { TourCard } from '@/components/TourCard';
 import { usePreferences } from '@/context/PreferencesContext';
 
@@ -19,7 +10,17 @@ type CatalogSectionTab = 'TOURS' | 'HOTELS' | 'VEHICLES' | 'SPACES' | 'EVENTS';
 
 export default function HomePage() {
   const router = useRouter();
-  const { formatPrice } = usePreferences();
+  const {
+    formatPrice,
+    catalogTours: TOURS,
+    catalogHotels: HOTELS_CATALOG,
+    catalogVehicles: VEHICLES_CATALOG,
+    catalogSpaces: SPACES_CATALOG,
+    catalogEvents: EVENTS_CATALOG,
+    catalogDestinations: AURA_DESTINATIONS_CATALOG,
+    catalogGallery: GALLERY_CATALOG,
+    catalogBlogs: BLOG_POSTS,
+  } = usePreferences();
 
   // Search Dock state
   const [searchCategory, setSearchCategory] = useState<string>('/tours');

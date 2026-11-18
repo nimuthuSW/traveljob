@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { EVENTS_CATALOG, EventListing } from '@/lib/CatalogListingsData';
+import { EventListing } from '@/lib/CatalogListingsData';
 import { usePreferences } from '@/context/PreferencesContext';
 import { ServiceBookingModal } from '@/components/ServiceBookingModal';
 
@@ -17,7 +17,7 @@ const EVENT_TYPES: Array<'Concert' | 'Conference' | 'Workshop' | 'Festival' | 'S
 const COUNTRIES = ['Sri Lanka', 'Maldives', 'Switzerland', 'Japan', 'Brazil', 'France'];
 
 export default function EventsListingPage() {
-  const { formatPrice } = usePreferences();
+  const { formatPrice, catalogEvents: EVENTS_CATALOG } = usePreferences();
 
   const [viewMode, setViewMode] = useState<'GRID' | 'LIST'>('GRID');
   const [keyword, setKeyword] = useState('');
@@ -62,7 +62,7 @@ export default function EventsListingPage() {
       list.sort((a, b) => a.startDate.localeCompare(b.startDate));
     }
     return list;
-  }, [keyword, sortBy, selectedTimeModes, startDate, endDate, selectedCountries, selectedEventTypes]);
+  }, [EVENTS_CATALOG, keyword, sortBy, selectedTimeModes, startDate, endDate, selectedCountries, selectedEventTypes]);
 
   const resetFilters = () => {
     setKeyword('');

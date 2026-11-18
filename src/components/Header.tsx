@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CURRENCIES, CurrencyCode, TOURS } from '@/lib/data';
+import { CURRENCIES, CurrencyCode } from '@/lib/data';
 import { usePreferences } from '@/context/PreferencesContext';
 
 export function Header() {
@@ -17,6 +17,7 @@ export function Header() {
     isWishlistOpen,
     setIsWishlistOpen,
     currentUser,
+    catalogTours: TOURS,
   } = usePreferences();
 
   const wishlistedTours = TOURS.filter((t) => wishlistSlugs.includes(t.slug));

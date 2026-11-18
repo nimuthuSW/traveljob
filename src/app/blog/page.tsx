@@ -2,9 +2,10 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { BLOG_POSTS } from '@/lib/data';
+import { usePreferences } from '@/context/PreferencesContext';
 
 export default function BlogIndexPage() {
+  const { catalogBlogs: BLOG_POSTS } = usePreferences();
   const [viewMode, setViewMode] = useState<'GRID' | 'LIST'>('GRID');
   const [keyword, setKeyword] = useState('');
   const [sortBy, setSortBy] = useState('NEWEST');
@@ -17,7 +18,7 @@ export default function BlogIndexPage() {
       map.set(p.category, (map.get(p.category) || 0) + 1);
     });
     return Array.from(map.entries());
-  }, []);
+  }, [BLOG_POSTS]);
 
   const toggleCategory = (cat: string) => {
     setPage(1);
@@ -49,7 +50,7 @@ export default function BlogIndexPage() {
       list.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
     }
     return list;
-  }, [keyword, sortBy, selectedCategories]);
+  }, [BLOG_POSTS, keyword, sortBy, selectedCategories]);
 
   const resetFilters = () => {
     setKeyword('');

@@ -2,14 +2,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { TOURS, BLOG_POSTS, Tour, BlogPost } from '@/lib/data';
+import { TOURS, BLOG_POSTS, Tour, BlogPost, ItineraryDay, TourFAQ } from '@/lib/data';
 import {
-  HOTELS_CATALOG,
-  VEHICLES_CATALOG,
-  SPACES_CATALOG,
-  EVENTS_CATALOG,
-  AURA_DESTINATIONS_CATALOG,
-  GALLERY_CATALOG,
   HotelListing,
   VehicleListing,
   SpaceListing,
@@ -110,7 +104,6 @@ function AdminImagePicker({
           return;
         }
       }
-      // Fallback to instant local Data URL preview if server write is unavailable
       const reader = new FileReader();
       reader.onload = () => {
         if (typeof reader.result === 'string') {
@@ -217,7 +210,27 @@ function AdminImagePicker({
 }
 
 export default function AdminBackOfficePage() {
-  const { formatPrice, currentUser } = usePreferences();
+  const {
+    formatPrice,
+    currentUser,
+    catalogTours,
+    setCatalogTours,
+    catalogHotels,
+    setCatalogHotels,
+    catalogVehicles,
+    setCatalogVehicles,
+    catalogSpaces,
+    setCatalogSpaces,
+    catalogEvents,
+    setCatalogEvents,
+    catalogDestinations,
+    setCatalogDestinations,
+    catalogGallery,
+    setCatalogGallery,
+    catalogBlogs,
+    setCatalogBlogs,
+    resetCatalogToDefaults,
+  } = usePreferences();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('OVERVIEW');
   const [loading, setLoading] = useState(true);
@@ -234,16 +247,6 @@ export default function AdminBackOfficePage() {
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [users, setUsers] = useState<UserAccount[]>([]);
 
-  // Catalog states for all 8 sections
-  const [catalogTours, setCatalogTours] = useState<Tour[]>(TOURS);
-  const [catalogHotels, setCatalogHotels] = useState<HotelListing[]>(HOTELS_CATALOG);
-  const [catalogVehicles, setCatalogVehicles] = useState<VehicleListing[]>(VEHICLES_CATALOG);
-  const [catalogSpaces, setCatalogSpaces] = useState<SpaceListing[]>(SPACES_CATALOG);
-  const [catalogEvents, setCatalogEvents] = useState<EventListing[]>(EVENTS_CATALOG);
-  const [catalogDestinations, setCatalogDestinations] = useState<AuraDestinationCard[]>(AURA_DESTINATIONS_CATALOG);
-  const [catalogGallery, setCatalogGallery] = useState<GalleryItem[]>(GALLERY_CATALOG);
-  const [catalogBlogs, setCatalogBlogs] = useState<BlogPost[]>(BLOG_POSTS);
-
   // Global status / validation banner
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -252,21 +255,66 @@ export default function AdminBackOfficePage() {
   const [scanInputError, setScanInputError] = useState('');
   const [scannedBooking, setScannedBooking] = useState<BookingRecord | null>(null);
 
-  // 1. New Tour Form State
+  // ============================================================================
+  // 1. TOURS FORM STATE (CREATE & FULL EDIT OF ALL FIELDS + ITINERARY + FAQS)
+  // ============================================================================
+  const [editingTourId, setEditingTourId] = useState<string | null>(null);
   const [newTourTitle, setNewTourTitle] = useState('');
+  const [newTourSlug, setNewTourSlug] = useState('');
+  const [newTourSubtitle, setNewTourSubtitle] = useState('');
   const [newTourCountry, setNewTourCountry] = useState('Sri Lanka');
-  const [newTourRegion, setNewTourRegion] = useState('Sigiriya, Kandy, Nuwara Eliya, Bentota');
+  const [newTourCategory, setNewTourCategory] = useState<Tour['category']>('Cultural & Culinary');
+  const [newTourDifficulty, setNewTourDifficulty] = useState<Tour['difficulty']>('Easy');
   const [newTourPackageStyle, setNewTourPackageStyle] = useState<
     'Tailor Made' | 'Small Group' | 'Private Chauffeur'
   >('Tailor Made');
   const [newTourSuitableFor, setNewTourSuitableFor] = useState('Family, Couple & Friends');
+  const [newTourRegion, setNewTourRegion] = useState('Negombo, Sigiriya, Kandy, Nuwara Eliya, Bentota');
+  const [newTourThemesText, setNewTourThemesText] = useState('Beach, Culture, History, Nature, Wildlife');
+  const [newTourKeyInclusionsText, setNewTourKeyInclusionsText] = useState(
+    'Accommodation, Airport Pick-up, Airport Drop-off, Breakfast & Dinner, Private Luxury Car, Private Driver/Guide'
+  );
   const [newTourDays, setNewTourDays] = useState(10);
+  const [newTourDurationLabel, setNewTourDurationLabel] = useState('10 Days 9 Nights');
   const [newTourPrice, setNewTourPrice] = useState(1500);
+  const [newTourChildPrice, setNewTourChildPrice] = useState(1050);
+  const [newTourDepositPct, setNewTourDepositPct] = useState(25);
+  const [newTourCancelHours, setNewTourCancelHours] = useState(72);
+  const [newTourMinGroup, setNewTourMinGroup] = useState(1);
+  const [newTourMaxGroup, setNewTourMaxGroup] = useState(14);
+  const [newTourFeaturedBadge, setNewTourFeaturedBadge] = useState('Tailor Made • Best Seller');
+  const [newTourBestSeason, setNewTourBestSeason] = useState('Year-round (Peak Dec – Apr)');
+  const [newTourStartPoint, setNewTourStartPoint] = useState('Colombo Airport (CMB)');
+  const [newTourEndPoint, setNewTourEndPoint] = useState('Colombo Airport (CMB)');
   const [newTourImage, setNewTourImage] = useState('/images/tour-sigiriya.jpg');
+  const [newTourGalleryText, setNewTourGalleryText] = useState(
+    '/images/tour-sigiriya.jpg, /images/hero-highland-train.jpg, /images/tour-amalfi.jpg'
+  );
+  const [newTourSummaryDesc, setNewTourSummaryDesc] = useState('');
+  const [newTourInclusionsLines, setNewTourInclusionsLines] = useState(
+    '4★/5★ Handpicked Hotel & Resort Stays\nDaily Breakfast & Dinner (Half-Board)\nPrivate Air-Conditioned Luxury Vehicle\nEnglish-Speaking Chauffeur Guide\nAirport Pick-up & Drop-off'
+  );
+  const [newTourExclusionsLines, setNewTourExclusionsLines] = useState(
+    'International Airfare\nPersonal Expenses & Tips\nLunch & Beverages'
+  );
+  const [newTourConditionsLines, setNewTourConditionsLines] = useState(
+    'Free cancellation up to 72 hours prior to departure.\nReserve online with a 25% deposit or request a custom tailor-made quote.\nHotel categories and daily pacing can be customized on request.'
+  );
+  const [newTourGuideName, setNewTourGuideName] = useState('Kasun Perera');
+  const [newTourGuideRole, setNewTourGuideRole] = useState('Senior Chauffeur-Guide & Cultural Specialist');
+  const [newTourGuideBio, setNewTourGuideBio] = useState(
+    '12+ years leading private tailor-made expeditions across Sri Lanka.'
+  );
+  const [newTourItinerary, setNewTourItinerary] = useState<ItineraryDay[]>(TOURS[0].itinerary);
+  const [newTourFaqs, setNewTourFaqs] = useState<TourFAQ[]>(TOURS[0].faqs);
   const [tourErrors, setTourErrors] = useState<Record<string, string>>({});
 
-  // 2. New Hotel Form State
+  // ============================================================================
+  // 2. HOTELS FORM STATE (CREATE & FULL EDIT)
+  // ============================================================================
+  const [editingHotelId, setEditingHotelId] = useState<string | null>(null);
   const [hotelName, setHotelName] = useState('');
+  const [hotelSlug, setHotelSlug] = useState('');
   const [hotelCountry, setHotelCountry] = useState('Sri Lanka');
   const [hotelCity, setHotelCity] = useState('Bentota');
   const [hotelStar, setHotelStar] = useState<HotelListing['starRating']>('4.5 Star');
@@ -274,72 +322,124 @@ export default function AdminBackOfficePage() {
   const [hotelMealPlan, setHotelMealPlan] = useState<HotelListing['mealPlan']>('Half Board');
   const [hotelRoomType, setHotelRoomType] = useState('Deluxe Ocean View');
   const [hotelPriceUsd, setHotelPriceUsd] = useState(150);
+  const [hotelRatingAvg, setHotelRatingAvg] = useState(4.9);
+  const [hotelReviewCount, setHotelReviewCount] = useState(84);
+  const [hotelAmenitiesText, setHotelAmenitiesText] = useState(
+    'Infinity Pool, Oceanfront Spa, Free Wi-Fi, Airport Transfer'
+  );
   const [hotelImage, setHotelImage] = useState('/images/tour-sigiriya.jpg');
   const [hotelDesc, setHotelDesc] = useState('');
   const [hotelErrors, setHotelErrors] = useState<Record<string, string>>({});
 
-  // 3. New Vehicle Form State
+  // ============================================================================
+  // 3. VEHICLES FORM STATE (CREATE & FULL EDIT)
+  // ============================================================================
+  const [editingVehId, setEditingVehId] = useState<string | null>(null);
   const [vehTitle, setVehTitle] = useState('');
+  const [vehSlug, setVehSlug] = useState('');
   const [vehCountry, setVehCountry] = useState<VehicleListing['country']>('Sri Lanka');
   const [vehExp, setVehExp] = useState<VehicleListing['experienceCategory']>('Land Experience');
   const [vehType, setVehType] = useState<VehicleListing['vehicleType']>('Van');
   const [vehSeats, setVehSeats] = useState(8);
   const [vehLuggage, setVehLuggage] = useState('6 Large Suitcases');
+  const [vehTransmission, setVehTransmission] = useState('Automatic • Dual A/C');
+  const [vehWithChauffeur, setVehWithChauffeur] = useState(true);
   const [vehPriceUsd, setVehPriceUsd] = useState(90);
+  const [vehPriceLkr, setVehPriceLkr] = useState(27000);
+  const [vehFeaturesText, setVehFeaturesText] = useState(
+    'English-Speaking Chauffeur, Fuel & Insurance Included, Wi-Fi Onboard, Bottled Water'
+  );
   const [vehImage, setVehImage] = useState('/images/hero-highland-train.jpg');
   const [vehDesc, setVehDesc] = useState('');
   const [vehErrors, setVehErrors] = useState<Record<string, string>>({});
 
-  // 4. New Space Form State
+  // ============================================================================
+  // 4. SPACES FORM STATE (CREATE & FULL EDIT)
+  // ============================================================================
+  const [editingSpaceId, setEditingSpaceId] = useState<string | null>(null);
   const [spaceTitle, setSpaceTitle] = useState('');
+  const [spaceSlug, setSpaceSlug] = useState('');
   const [spaceCountry, setSpaceCountry] = useState<SpaceListing['country']>('Sri Lanka');
   const [spaceLocation, setSpaceLocation] = useState('Kandy Heritage Precinct');
   const [spaceType, setSpaceType] = useState<SpaceListing['spaceType']>('Cultural');
+  const [spaceExpLabel, setSpaceExpLabel] = useState<SpaceListing['experienceLabel']>('Cultural Experience');
   const [spaceDuration, setSpaceDuration] = useState('3 Hours');
   const [spaceCapacity, setSpaceCapacity] = useState('Up to 12 Guests');
   const [spacePriceUsd, setSpacePriceUsd] = useState(75);
+  const [spaceHighlightsText, setSpaceHighlightsText] = useState(
+    'Private Local Host, Refreshments Included, Curated Cultural Access'
+  );
   const [spaceImage, setSpaceImage] = useState('/images/tour-sigiriya.jpg');
   const [spaceDesc, setSpaceDesc] = useState('');
   const [spaceErrors, setSpaceErrors] = useState<Record<string, string>>({});
 
-  // 5. New Event Form State
+  // ============================================================================
+  // 5. EVENTS FORM STATE (CREATE & FULL EDIT)
+  // ============================================================================
+  const [editingEvtId, setEditingEvtId] = useState<string | null>(null);
   const [evtTitle, setEvtTitle] = useState('');
+  const [evtSlug, setEvtSlug] = useState('');
   const [evtCountry, setEvtCountry] = useState<EventListing['country']>('Sri Lanka');
-  const [evtVenue, setEvtVenue] = useState('Galle Face Heritage Hall, Colombo');
+  const [evtCity, setEvtCity] = useState('Kandy');
+  const [evtVenue, setEvtVenue] = useState('Temple of the Sacred Tooth Precinct, Kandy');
   const [evtType, setEvtType] = useState<EventListing['eventType']>('Festival');
   const [evtTimeMode, setEvtTimeMode] = useState<EventListing['timeMode']>('Annual');
   const [evtStartDate, setEvtStartDate] = useState('2026-12-20');
+  const [evtEndDate, setEvtEndDate] = useState('2026-12-22');
   const [evtDateLabel, setEvtDateLabel] = useState('December 2026');
   const [evtPriceUsd, setEvtPriceUsd] = useState(65);
+  const [evtPriceLkr, setEvtPriceLkr] = useState(19500);
   const [evtImage, setEvtImage] = useState('/images/tour-amalfi.jpg');
   const [evtDesc, setEvtDesc] = useState('');
   const [evtErrors, setEvtErrors] = useState<Record<string, string>>({});
 
-  // 6. New Destination Form State
+  // ============================================================================
+  // 6. DESTINATIONS FORM STATE (CREATE & FULL EDIT)
+  // ============================================================================
+  const [editingDestId, setEditingDestId] = useState<string | null>(null);
   const [destName, setDestName] = useState('');
+  const [destSlug, setDestSlug] = useState('');
   const [destCountry, setDestCountry] = useState('Sri Lanka');
+  const [destFlag, setDestFlag] = useState('LK');
   const [destType, setDestType] = useState<AuraDestinationCard['destinationType']>('Mountain');
   const [destPriceUsd, setDestPriceUsd] = useState(1250);
+  const [destRating, setDestRating] = useState(4.9);
+  const [destLinkedGuideSlug, setDestLinkedGuideSlug] = useState('sri-lanka-highlands');
   const [destHighlights, setDestHighlights] = useState('Nine Arch Bridge, Tea Estates, Waterfalls');
   const [destImage, setDestImage] = useState('/images/hero-highland-train.jpg');
   const [destDesc, setDestDesc] = useState('');
   const [destErrors, setDestErrors] = useState<Record<string, string>>({});
 
-  // 7. New Gallery Item Form State
+  // ============================================================================
+  // 7. GALLERY FORM STATE (CREATE & FULL EDIT)
+  // ============================================================================
+  const [editingGalId, setEditingGalId] = useState<string | null>(null);
   const [galTitle, setGalTitle] = useState('');
   const [galCountry, setGalCountry] = useState('Sri Lanka');
   const [galCategory, setGalCategory] = useState<GalleryItem['category']>('Sri Lanka');
+  const [galDate, setGalDate] = useState('November 2026');
   const [galImage, setGalImage] = useState('/images/tour-sigiriya.jpg');
   const [galPhotographer, setGalPhotographer] = useState('Nimuthu Jayasinghe');
   const [galDesc, setGalDesc] = useState('');
   const [galErrors, setGalErrors] = useState<Record<string, string>>({});
 
-  // 8. New Blog Post Form State
+  // ============================================================================
+  // 8. BLOGS FORM STATE (CREATE & FULL EDIT)
+  // ============================================================================
+  const [editingBlogId, setEditingBlogId] = useState<string | null>(null);
   const [blogTitle, setBlogTitle] = useState('');
+  const [blogSlug, setBlogSlug] = useState('');
   const [blogSubtitle, setBlogSubtitle] = useState('');
   const [blogCategory, setBlogCategory] = useState<BlogPost['category']>('Destination Guide');
   const [blogAuthor, setBlogAuthor] = useState('Nimuthu Jayasinghe');
+  const [blogAuthorRole, setBlogAuthorRole] = useState('Destination Specialist');
+  const [blogAuthorCreds, setBlogAuthorCreds] = useState('Verified Field Dispatch');
+  const [blogPublishedAt, setBlogPublishedAt] = useState('2026-11-17');
   const [blogReadTime, setBlogReadTime] = useState(6);
+  const [blogEmbeddedTourSlug, setBlogEmbeddedTourSlug] = useState('sri-lanka-10-days-dream-route');
+  const [blogTakeawaysLines, setBlogTakeawaysLines] = useState(
+    'Book scenic highland rail seats at least 30 days ahead.\nCombine Cultural Triangle mornings with afternoon wildlife safaris.\nChoose boutique tea bungalows with half-board dining.'
+  );
   const [blogImage, setBlogImage] = useState('/images/blog-editorial.jpg');
   const [blogErrors, setBlogErrors] = useState<Record<string, string>>({});
 
@@ -488,8 +588,150 @@ export default function AdminBackOfficePage() {
     }
   };
 
-  // 1. Add New Tour Handler
-  const handleCreateNewTour = (e: React.FormEvent) => {
+  // ============================================================================
+  // 1. TOURS EDIT / CREATE HANDLERS
+  // ============================================================================
+  const resetTourForm = () => {
+    setEditingTourId(null);
+    setNewTourTitle('');
+    setNewTourSlug('');
+    setNewTourSubtitle('');
+    setNewTourCountry('Sri Lanka');
+    setNewTourCategory('Cultural & Culinary');
+    setNewTourDifficulty('Easy');
+    setNewTourPackageStyle('Tailor Made');
+    setNewTourSuitableFor('Family, Couple & Friends');
+    setNewTourRegion('Negombo, Sigiriya, Kandy, Nuwara Eliya, Bentota');
+    setNewTourThemesText('Beach, Culture, History, Nature, Wildlife');
+    setNewTourKeyInclusionsText(
+      'Accommodation, Airport Pick-up, Airport Drop-off, Breakfast & Dinner, Private Luxury Car, Private Driver/Guide'
+    );
+    setNewTourDays(10);
+    setNewTourDurationLabel('10 Days 9 Nights');
+    setNewTourPrice(1500);
+    setNewTourChildPrice(1050);
+    setNewTourDepositPct(25);
+    setNewTourCancelHours(72);
+    setNewTourMinGroup(1);
+    setNewTourMaxGroup(14);
+    setNewTourFeaturedBadge('Tailor Made • Best Seller');
+    setNewTourBestSeason('Year-round (Peak Dec – Apr)');
+    setNewTourStartPoint('Colombo Airport (CMB)');
+    setNewTourEndPoint('Colombo Airport (CMB)');
+    setNewTourImage('/images/tour-sigiriya.jpg');
+    setNewTourGalleryText('/images/tour-sigiriya.jpg, /images/hero-highland-train.jpg, /images/tour-amalfi.jpg');
+    setNewTourSummaryDesc('');
+    setNewTourInclusionsLines(
+      '4★/5★ Handpicked Hotel & Resort Stays\nDaily Breakfast & Dinner (Half-Board)\nPrivate Air-Conditioned Luxury Vehicle\nEnglish-Speaking Chauffeur Guide\nAirport Pick-up & Drop-off'
+    );
+    setNewTourExclusionsLines('International Airfare\nPersonal Expenses & Tips\nLunch & Beverages');
+    setNewTourConditionsLines(
+      'Free cancellation up to 72 hours prior to departure.\nReserve online with a 25% deposit or request a custom tailor-made quote.\nHotel categories and daily pacing can be customized on request.'
+    );
+    setNewTourGuideName('Kasun Perera');
+    setNewTourGuideRole('Senior Chauffeur-Guide & Cultural Specialist');
+    setNewTourGuideBio('12+ years leading private tailor-made expeditions across Sri Lanka.');
+    setNewTourItinerary(TOURS[0].itinerary);
+    setNewTourFaqs(TOURS[0].faqs);
+    setTourErrors({});
+  };
+
+  const handleSelectTourForEdit = (t: Tour) => {
+    setEditingTourId(t.id);
+    setNewTourTitle(t.title);
+    setNewTourSlug(t.slug);
+    setNewTourSubtitle(t.subtitle);
+    setNewTourCountry(t.country);
+    setNewTourCategory(t.category);
+    setNewTourDifficulty(t.difficulty);
+    setNewTourPackageStyle(t.packageStyle || 'Tailor Made');
+    setNewTourSuitableFor(t.suitableFor || 'Family, Couple & Friends');
+    setNewTourRegion((t.citiesVisited && t.citiesVisited.length > 0 ? t.citiesVisited : [t.region]).join(', '));
+    setNewTourThemesText((t.tourThemes || ['Culture', 'History', 'Nature']).join(', '));
+    setNewTourKeyInclusionsText(
+      (
+        t.keyInclusionsSummary || [
+          'Accommodation',
+          'Airport Pick-up',
+          'Airport Drop-off',
+          'Breakfast & Dinner',
+          'Private Luxury Car',
+          'Private Driver/Guide',
+        ]
+      ).join(', ')
+    );
+    setNewTourDays(t.durationDays);
+    setNewTourDurationLabel(t.durationLabel);
+    setNewTourPrice(t.basePriceUsd);
+    setNewTourChildPrice(t.childPriceUsd);
+    setNewTourDepositPct(t.depositPercentage);
+    setNewTourCancelHours(t.freeCancellationHours);
+    setNewTourMinGroup(t.minGroupSize);
+    setNewTourMaxGroup(t.maxGroupSize);
+    setNewTourFeaturedBadge(t.featuredBadge || '');
+    setNewTourBestSeason(t.bestSeason);
+    setNewTourStartPoint(t.startingPoint);
+    setNewTourEndPoint(t.endingPoint);
+    setNewTourImage(t.heroImage);
+    setNewTourGalleryText((t.galleryImages || [t.heroImage]).join(', '));
+    setNewTourSummaryDesc(t.summaryDescription || t.subtitle);
+    setNewTourInclusionsLines((t.inclusions || []).join('\n'));
+    setNewTourExclusionsLines((t.exclusions || []).join('\n'));
+    setNewTourConditionsLines((t.conditions || []).join('\n'));
+    setNewTourGuideName(t.guide.name);
+    setNewTourGuideRole(t.guide.role);
+    setNewTourGuideBio(t.guide.bio);
+    setNewTourItinerary(t.itinerary.map((d) => ({ ...d })));
+    setNewTourFaqs((t.faqs || []).map((f) => ({ ...f })));
+    setTourErrors({});
+    setNotice({ type: 'ok', text: `Loaded tour "${t.title}" into editor. Modify any field or day and click Save Changes.` });
+  };
+
+  const handleUpdateItineraryDay = (idx: number, patch: Partial<ItineraryDay>) => {
+    setNewTourItinerary((prev) => prev.map((item, i) => (i === idx ? { ...item, ...patch } : item)));
+  };
+
+  const handleAddItineraryDay = () => {
+    const nextDayNum = newTourItinerary.length + 1;
+    const padded = String(nextDayNum).padStart(2, '0');
+    const newDay: ItineraryDay = {
+      day: nextDayNum,
+      dayLabel: `Day ${padded}`,
+      cityName: 'Colombo',
+      dayImage: newTourImage || '/images/tour-sigiriya.jpg',
+      title: `Day ${padded} Cultural & Scenic Exploration`,
+      location: 'Colombo',
+      coordinates: { lat: 6.9271, lng: 79.8612 },
+      elevationMeters: 15,
+      summary: 'Guided morning excursion followed by leisure afternoon at your resort.',
+      activities: ['Morning guided cultural walk', 'Afternoon leisure & sunset coastal drive'],
+      meals: ['Breakfast', 'Dinner'],
+      mealPlan: 'Breakfast & Dinner (Half Board)',
+      accommodation: '4★ / 5★ Boutique Hotel',
+      travelTime: '2 Hours Scenic Drive',
+      transportMode: 'Private Air-Conditioned Vehicle',
+      highlights: ['Guided Tour', 'Boutique Stay'],
+    };
+    setNewTourItinerary((prev) => [...prev, newDay]);
+  };
+
+  const handleRemoveItineraryDay = (idx: number) => {
+    if (newTourItinerary.length <= 1) {
+      setNotice({ type: 'err', text: 'Validation error: A tour must have at least 1 itinerary day.' });
+      return;
+    }
+    setNewTourItinerary((prev) =>
+      prev
+        .filter((_, i) => i !== idx)
+        .map((d, i) => ({
+          ...d,
+          day: i + 1,
+          dayLabel: d.dayLabel || `Day ${String(i + 1).padStart(2, '0')}`,
+        }))
+    );
+  };
+
+  const handleCreateOrSaveTour = (e: React.FormEvent) => {
     e.preventDefault();
     setNotice(null);
     const errors: Record<string, string> = {};
@@ -500,37 +742,40 @@ export default function AdminBackOfficePage() {
     const cleanSuitable = newTourSuitableFor.trim();
     const cleanImage = newTourImage.trim();
 
-    if (!cleanTitle || cleanTitle.length < 6) {
-      errors.title = 'Tour title is required (minimum 6 characters).';
+    if (!cleanTitle || cleanTitle.length < 4) {
+      errors.title = 'Tour title is required (minimum 4 characters).';
     }
 
-    const slug = cleanTitle
+    const slug = (newTourSlug.trim() || cleanTitle)
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
 
-    if (slug && catalogTours.some((t) => t.slug === slug)) {
-      errors.title = 'A tour with this title already exists in the catalog.';
+    if (
+      slug &&
+      catalogTours.some((t) => t.slug === slug && t.id !== editingTourId)
+    ) {
+      errors.title = 'Another tour with this slug/title already exists.';
     }
 
     if (!cleanCountry || cleanCountry.length < 2) {
       errors.country = 'Please enter a valid country name.';
     }
 
-    if (!cleanRegion || cleanRegion.length < 3) {
+    if (!cleanRegion || cleanRegion.length < 2) {
       errors.region = 'Please enter at least one city or region.';
     }
 
-    if (!cleanSuitable || cleanSuitable.length < 3) {
+    if (!cleanSuitable || cleanSuitable.length < 2) {
       errors.suitableFor = 'Please specify who this tour is suitable for.';
     }
 
-    if (!Number.isFinite(newTourDays) || newTourDays < 1 || newTourDays > 30) {
-      errors.days = 'Duration must be between 1 and 30 days.';
+    if (!Number.isFinite(newTourDays) || newTourDays < 1 || newTourDays > 60) {
+      errors.days = 'Duration must be between 1 and 60 days.';
     }
 
-    if (!Number.isFinite(newTourPrice) || newTourPrice < 25 || newTourPrice > 25000) {
-      errors.price = 'Price must be between $25 and $25,000 USD.';
+    if (!Number.isFinite(newTourPrice) || newTourPrice < 10 || newTourPrice > 50000) {
+      errors.price = 'Price must be between $10 and $50,000 USD.';
     }
 
     if (!cleanImage) {
@@ -539,7 +784,7 @@ export default function AdminBackOfficePage() {
 
     if (Object.keys(errors).length > 0) {
       setTourErrors(errors);
-      setNotice({ type: 'err', text: 'Please fix the highlighted validation errors before publishing.' });
+      setNotice({ type: 'err', text: 'Please fix the highlighted validation errors before saving.' });
       return;
     }
 
@@ -547,41 +792,152 @@ export default function AdminBackOfficePage() {
       .split(',')
       .map((c) => c.trim())
       .filter(Boolean);
+    const parsedThemes = newTourThemesText
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const parsedKeyInc = newTourKeyInclusionsText
+      .split(',')
+      .map((k) => k.trim())
+      .filter(Boolean);
+    const parsedGallery = newTourGalleryText
+      .split(',')
+      .map((g) => g.trim())
+      .filter(Boolean);
+    const parsedInclusions = newTourInclusionsLines
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const parsedExclusions = newTourExclusionsLines
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const parsedConditions = newTourConditionsLines
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
 
     setTourErrors({});
     const nights = Math.max(0, newTourDays - 1);
-    const created: Tour = {
-      ...TOURS[0],
-      id: `tour-custom-${Date.now()}`,
+    const durationLabelFinal =
+      newTourDurationLabel.trim() ||
+      (nights > 0 ? `${newTourDays} Days ${nights} Nights` : `${newTourDays} Day`);
+    const subtitleFinal =
+      newTourSubtitle.trim() ||
+      `${durationLabelFinal} ${newTourPackageStyle} package across ${parsedCities.join(', ')}.`;
+
+    const existingTour = editingTourId ? catalogTours.find((t) => t.id === editingTourId) : null;
+    const baseTemplate = existingTour || TOURS[0];
+
+    const updatedOrCreated: Tour = {
+      ...baseTemplate,
+      id: existingTour ? existingTour.id : `tour-custom-${Date.now()}`,
       slug,
       title: cleanTitle,
-      subtitle: `${newTourDays} Days ${nights > 0 ? `${nights} Nights` : ''} ${newTourPackageStyle} package across ${parsedCities.join(', ')}.`,
+      subtitle: subtitleFinal,
+      summaryDescription: newTourSummaryDesc.trim() || subtitleFinal,
       country: cleanCountry,
+      destinationName: cleanCountry,
       region: parsedCities.join(' • '),
+      category: newTourCategory,
+      difficulty: newTourDifficulty,
       packageStyle: newTourPackageStyle,
       suitableFor: cleanSuitable,
       citiesVisited: parsedCities.length > 0 ? parsedCities : [cleanRegion],
+      tourThemes: parsedThemes,
+      keyInclusionsSummary: parsedKeyInc,
       durationDays: newTourDays,
-      durationLabel: nights > 0 ? `${newTourDays} Days ${nights} Nights` : `${newTourDays} Day`,
+      durationLabel: durationLabelFinal,
       basePriceUsd: newTourPrice,
+      childPriceUsd: Number.isFinite(newTourChildPrice) ? newTourChildPrice : Math.round(newTourPrice * 0.7),
+      depositPercentage: Number.isFinite(newTourDepositPct) ? newTourDepositPct : 25,
+      freeCancellationHours: Number.isFinite(newTourCancelHours) ? newTourCancelHours : 72,
+      minGroupSize: Number.isFinite(newTourMinGroup) ? newTourMinGroup : 1,
+      maxGroupSize: Number.isFinite(newTourMaxGroup) ? newTourMaxGroup : 14,
       heroImage: cleanImage,
-      featuredBadge: `Verified • ${newTourPackageStyle}`,
+      galleryImages: parsedGallery.length > 0 ? parsedGallery : [cleanImage],
+      featuredBadge: newTourFeaturedBadge.trim() || `Verified • ${newTourPackageStyle}`,
+      bestSeason: newTourBestSeason.trim() || 'Year-round',
+      startingPoint: newTourStartPoint.trim() || 'International Airport',
+      endingPoint: newTourEndPoint.trim() || 'International Airport',
+      inclusions: parsedInclusions,
+      exclusions: parsedExclusions,
+      conditions: parsedConditions,
+      highlights: parsedCities.map((c) => `Guided exploration in ${c}`),
+      guide: {
+        ...baseTemplate.guide,
+        name: newTourGuideName.trim() || 'Destination Specialist',
+        role: newTourGuideRole.trim() || 'Senior Chauffeur-Guide',
+        bio: newTourGuideBio.trim() || baseTemplate.guide.bio,
+      },
+      itinerary: newTourItinerary,
+      faqs: newTourFaqs,
     };
-    setCatalogTours((prev) => [created, ...prev]);
-    setNewTourTitle('');
-    setNotice({
-      type: 'ok',
-      text: `Published new tour package "${created.title}" (${created.citiesVisited?.length || 1} cities) to catalog.`,
-    });
+
+    if (editingTourId) {
+      setCatalogTours((prev) => prev.map((t) => (t.id === editingTourId ? updatedOrCreated : t)));
+      setNotice({
+        type: 'ok',
+        text: `Saved all changes to tour "${updatedOrCreated.title}" (${updatedOrCreated.itinerary.length} itinerary days).`,
+      });
+    } else {
+      setCatalogTours((prev) => [updatedOrCreated, ...prev]);
+      resetTourForm();
+      setNotice({
+        type: 'ok',
+        text: `Published new tour package "${updatedOrCreated.title}" to live website catalog.`,
+      });
+    }
   };
 
-  // 2. Add New Hotel Handler
-  const handleCreateNewHotel = (e: React.FormEvent) => {
+  // ============================================================================
+  // 2. HOTELS EDIT / CREATE HANDLERS
+  // ============================================================================
+  const resetHotelForm = () => {
+    setEditingHotelId(null);
+    setHotelName('');
+    setHotelSlug('');
+    setHotelCountry('Sri Lanka');
+    setHotelCity('Bentota');
+    setHotelStar('4.5 Star');
+    setHotelCategory('Beach Resort');
+    setHotelMealPlan('Half Board');
+    setHotelRoomType('Deluxe Ocean View');
+    setHotelPriceUsd(150);
+    setHotelRatingAvg(4.9);
+    setHotelReviewCount(84);
+    setHotelAmenitiesText('Infinity Pool, Oceanfront Spa, Free Wi-Fi, Airport Transfer');
+    setHotelImage('/images/tour-sigiriya.jpg');
+    setHotelDesc('');
+    setHotelErrors({});
+  };
+
+  const handleSelectHotelForEdit = (h: HotelListing) => {
+    setEditingHotelId(h.id);
+    setHotelName(h.name);
+    setHotelSlug(h.slug);
+    setHotelCountry(h.country);
+    setHotelCity(h.city);
+    setHotelStar(h.starRating);
+    setHotelCategory(h.category);
+    setHotelMealPlan(h.mealPlan);
+    setHotelRoomType(h.roomType);
+    setHotelPriceUsd(h.pricePerNightUsd);
+    setHotelRatingAvg(h.ratingAvg);
+    setHotelReviewCount(h.reviewCount);
+    setHotelAmenitiesText((h.amenities || []).join(', '));
+    setHotelImage(h.image);
+    setHotelDesc(h.description);
+    setHotelErrors({});
+    setNotice({ type: 'ok', text: `Loaded hotel "${h.name}" for editing.` });
+  };
+
+  const handleCreateOrSaveHotel = (e: React.FormEvent) => {
     e.preventDefault();
     setNotice(null);
     const errs: Record<string, string> = {};
-    if (!hotelName.trim() || hotelName.trim().length < 4) {
-      errs.name = 'Hotel name is required (minimum 4 characters).';
+    if (!hotelName.trim() || hotelName.trim().length < 3) {
+      errs.name = 'Hotel name is required (minimum 3 characters).';
     }
     if (!hotelCountry.trim() || hotelCountry.trim().length < 2) {
       errs.country = 'Country is required.';
@@ -592,14 +948,14 @@ export default function AdminBackOfficePage() {
     if (!hotelRoomType.trim()) {
       errs.roomType = 'Room type is required.';
     }
-    if (!Number.isFinite(hotelPriceUsd) || hotelPriceUsd < 15 || hotelPriceUsd > 10000) {
-      errs.price = 'Nightly rate must be between $15 and $10,000 USD.';
+    if (!Number.isFinite(hotelPriceUsd) || hotelPriceUsd < 10 || hotelPriceUsd > 25000) {
+      errs.price = 'Nightly rate must be between $10 and $25,000 USD.';
     }
     if (!hotelImage.trim()) {
       errs.image = 'Please upload a hotel photo or enter an image URL.';
     }
-    if (!hotelDesc.trim() || hotelDesc.trim().length < 10) {
-      errs.desc = 'Please enter a short property description (at least 10 characters).';
+    if (!hotelDesc.trim() || hotelDesc.trim().length < 6) {
+      errs.desc = 'Please enter a property description.';
     }
 
     if (Object.keys(errs).length > 0) {
@@ -609,9 +965,14 @@ export default function AdminBackOfficePage() {
     }
 
     setHotelErrors({});
-    const newHotel: HotelListing = {
-      id: `hotel-${Date.now()}`,
-      slug: hotelName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    const parsedAmenities = hotelAmenitiesText
+      .split(',')
+      .map((a) => a.trim())
+      .filter(Boolean);
+
+    const updatedHotel: HotelListing = {
+      id: editingHotelId || `hotel-${Date.now()}`,
+      slug: (hotelSlug.trim() || hotelName.trim()).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       name: hotelName.trim(),
       country: hotelCountry.trim(),
       city: hotelCity.trim(),
@@ -619,26 +980,72 @@ export default function AdminBackOfficePage() {
       category: hotelCategory,
       mealPlan: hotelMealPlan,
       pricePerNightUsd: hotelPriceUsd,
-      ratingAvg: 4.9,
-      reviewCount: 1,
+      ratingAvg: Number.isFinite(hotelRatingAvg) ? hotelRatingAvg : 4.9,
+      reviewCount: Number.isFinite(hotelReviewCount) ? hotelReviewCount : 1,
       image: hotelImage.trim(),
       description: hotelDesc.trim(),
-      amenities: [hotelMealPlan, 'Free Wi-Fi', 'Airport Transfer'],
+      amenities: parsedAmenities.length > 0 ? parsedAmenities : [hotelMealPlan, 'Free Wi-Fi'],
       roomType: hotelRoomType.trim(),
     };
-    setCatalogHotels((prev) => [newHotel, ...prev]);
-    setHotelName('');
-    setHotelDesc('');
-    setNotice({ type: 'ok', text: `Added hotel "${newHotel.name}" (${newHotel.starRating}) to Hotels inventory.` });
+
+    if (editingHotelId) {
+      setCatalogHotels((prev) => prev.map((h) => (h.id === editingHotelId ? updatedHotel : h)));
+      setNotice({ type: 'ok', text: `Saved changes to hotel "${updatedHotel.name}".` });
+    } else {
+      setCatalogHotels((prev) => [updatedHotel, ...prev]);
+      resetHotelForm();
+      setNotice({ type: 'ok', text: `Added hotel "${updatedHotel.name}" to live Hotels catalog.` });
+    }
   };
 
-  // 3. Add New Vehicle Handler
-  const handleCreateNewVehicle = (e: React.FormEvent) => {
+  // ============================================================================
+  // 3. VEHICLES EDIT / CREATE HANDLERS
+  // ============================================================================
+  const resetVehicleForm = () => {
+    setEditingVehId(null);
+    setVehTitle('');
+    setVehSlug('');
+    setVehCountry('Sri Lanka');
+    setVehExp('Land Experience');
+    setVehType('Van');
+    setVehSeats(8);
+    setVehLuggage('6 Large Suitcases');
+    setVehTransmission('Automatic • Dual A/C');
+    setVehWithChauffeur(true);
+    setVehPriceUsd(90);
+    setVehPriceLkr(27000);
+    setVehFeaturesText('English-Speaking Chauffeur, Fuel & Insurance Included, Wi-Fi Onboard, Bottled Water');
+    setVehImage('/images/hero-highland-train.jpg');
+    setVehDesc('');
+    setVehErrors({});
+  };
+
+  const handleSelectVehicleForEdit = (v: VehicleListing) => {
+    setEditingVehId(v.id);
+    setVehTitle(v.title);
+    setVehSlug(v.slug);
+    setVehCountry(v.country);
+    setVehExp(v.experienceCategory);
+    setVehType(v.vehicleType);
+    setVehSeats(v.seats);
+    setVehLuggage(v.luggageCapacity);
+    setVehTransmission(v.transmission);
+    setVehWithChauffeur(v.withChauffeur);
+    setVehPriceUsd(v.pricePerDayUsd);
+    setVehPriceLkr(v.pricePerDayLkr);
+    setVehFeaturesText((v.features || []).join(', '));
+    setVehImage(v.image);
+    setVehDesc(v.description);
+    setVehErrors({});
+    setNotice({ type: 'ok', text: `Loaded vehicle "${v.title}" for editing.` });
+  };
+
+  const handleCreateOrSaveVehicle = (e: React.FormEvent) => {
     e.preventDefault();
     setNotice(null);
     const errs: Record<string, string> = {};
-    if (!vehTitle.trim() || vehTitle.trim().length < 4) {
-      errs.title = 'Vehicle title is required (minimum 4 characters).';
+    if (!vehTitle.trim() || vehTitle.trim().length < 3) {
+      errs.title = 'Vehicle title is required (minimum 3 characters).';
     }
     if (!Number.isFinite(vehSeats) || vehSeats < 1 || vehSeats > 65) {
       errs.seats = 'Passenger capacity must be between 1 and 65 seats.';
@@ -652,8 +1059,8 @@ export default function AdminBackOfficePage() {
     if (!vehImage.trim()) {
       errs.image = 'Please upload a vehicle photo or enter an image URL.';
     }
-    if (!vehDesc.trim() || vehDesc.trim().length < 10) {
-      errs.desc = 'Please enter a vehicle description (minimum 10 characters).';
+    if (!vehDesc.trim() || vehDesc.trim().length < 6) {
+      errs.desc = 'Please enter a vehicle description.';
     }
 
     if (Object.keys(errs).length > 0) {
@@ -663,41 +1070,88 @@ export default function AdminBackOfficePage() {
     }
 
     setVehErrors({});
-    const created: VehicleListing = {
-      id: `veh-${Date.now()}`,
-      slug: vehTitle.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    const parsedFeatures = vehFeaturesText
+      .split(',')
+      .map((f) => f.trim())
+      .filter(Boolean);
+
+    const updatedVehicle: VehicleListing = {
+      id: editingVehId || `veh-${Date.now()}`,
+      slug: (vehSlug.trim() || vehTitle.trim()).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       title: vehTitle.trim(),
       country: vehCountry,
       experienceCategory: vehExp,
       vehicleType: vehType,
       pricePerDayUsd: vehPriceUsd,
-      pricePerDayLkr: vehPriceUsd * 300,
+      pricePerDayLkr: Number.isFinite(vehPriceLkr) && vehPriceLkr > 0 ? vehPriceLkr : vehPriceUsd * 300,
       seats: vehSeats,
       luggageCapacity: vehLuggage.trim(),
-      transmission: 'Automatic • Climate Control',
-      withChauffeur: true,
+      transmission: vehTransmission.trim() || 'Automatic • Climate Control',
+      withChauffeur: vehWithChauffeur,
       image: vehImage.trim(),
       description: vehDesc.trim(),
-      features: ['Chauffeur Included', 'Comprehensive Insurance'],
+      features: parsedFeatures.length > 0 ? parsedFeatures : ['Comprehensive Insurance'],
     };
-    setCatalogVehicles((prev) => [created, ...prev]);
-    setVehTitle('');
-    setVehDesc('');
-    setNotice({
-      type: 'ok',
-      text: `Added vehicle "${created.title}" (${created.experienceCategory} • ${created.vehicleType}) to fleet.`,
-    });
+
+    if (editingVehId) {
+      setCatalogVehicles((prev) => prev.map((v) => (v.id === editingVehId ? updatedVehicle : v)));
+      setNotice({ type: 'ok', text: `Saved changes to vehicle "${updatedVehicle.title}".` });
+    } else {
+      setCatalogVehicles((prev) => [updatedVehicle, ...prev]);
+      resetVehicleForm();
+      setNotice({
+        type: 'ok',
+        text: `Added vehicle "${updatedVehicle.title}" (${updatedVehicle.experienceCategory}) to live fleet.`,
+      });
+    }
   };
 
-  // 4. Add New Space Handler
-  const handleCreateNewSpace = (e: React.FormEvent) => {
+  // ============================================================================
+  // 4. SPACES EDIT / CREATE HANDLERS
+  // ============================================================================
+  const resetSpaceForm = () => {
+    setEditingSpaceId(null);
+    setSpaceTitle('');
+    setSpaceSlug('');
+    setSpaceCountry('Sri Lanka');
+    setSpaceLocation('Kandy Heritage Precinct');
+    setSpaceType('Cultural');
+    setSpaceExpLabel('Cultural Experience');
+    setSpaceDuration('3 Hours');
+    setSpaceCapacity('Up to 12 Guests');
+    setSpacePriceUsd(75);
+    setSpaceHighlightsText('Private Local Host, Refreshments Included, Curated Cultural Access');
+    setSpaceImage('/images/tour-sigiriya.jpg');
+    setSpaceDesc('');
+    setSpaceErrors({});
+  };
+
+  const handleSelectSpaceForEdit = (sp: SpaceListing) => {
+    setEditingSpaceId(sp.id);
+    setSpaceTitle(sp.title);
+    setSpaceSlug(sp.slug);
+    setSpaceCountry(sp.country);
+    setSpaceLocation(sp.location);
+    setSpaceType(sp.spaceType);
+    setSpaceExpLabel(sp.experienceLabel);
+    setSpaceDuration(sp.durationHours);
+    setSpaceCapacity(sp.capacityLabel);
+    setSpacePriceUsd(sp.pricePerSessionUsd);
+    setSpaceHighlightsText((sp.highlights || []).join(', '));
+    setSpaceImage(sp.image);
+    setSpaceDesc(sp.description);
+    setSpaceErrors({});
+    setNotice({ type: 'ok', text: `Loaded space "${sp.title}" for editing.` });
+  };
+
+  const handleCreateOrSaveSpace = (e: React.FormEvent) => {
     e.preventDefault();
     setNotice(null);
     const errs: Record<string, string> = {};
-    if (!spaceTitle.trim() || spaceTitle.trim().length < 4) {
-      errs.title = 'Space title is required (minimum 4 characters).';
+    if (!spaceTitle.trim() || spaceTitle.trim().length < 3) {
+      errs.title = 'Space title is required (minimum 3 characters).';
     }
-    if (!spaceLocation.trim() || spaceLocation.trim().length < 3) {
+    if (!spaceLocation.trim() || spaceLocation.trim().length < 2) {
       errs.location = 'Location is required.';
     }
     if (!spaceDuration.trim()) {
@@ -709,8 +1163,8 @@ export default function AdminBackOfficePage() {
     if (!spaceImage.trim()) {
       errs.image = 'Please upload a space photo or enter an image URL.';
     }
-    if (!spaceDesc.trim() || spaceDesc.trim().length < 10) {
-      errs.desc = 'Please enter a space description (minimum 10 characters).';
+    if (!spaceDesc.trim() || spaceDesc.trim().length < 6) {
+      errs.desc = 'Please enter a space description.';
     }
 
     if (Object.keys(errs).length > 0) {
@@ -720,50 +1174,91 @@ export default function AdminBackOfficePage() {
     }
 
     setSpaceErrors({});
-    const expMap: Record<SpaceListing['spaceType'], SpaceListing['experienceLabel']> = {
-      Natural: 'Natural Experience',
-      Cultural: 'Cultural Experience',
-      Food: 'Food Experience',
-      Region: 'Region Experience',
-      Adventure: 'Adventure Experience',
-    };
-    const created: SpaceListing = {
-      id: `space-${Date.now()}`,
-      slug: spaceTitle.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    const parsedHighlights = spaceHighlightsText
+      .split(',')
+      .map((h) => h.trim())
+      .filter(Boolean);
+
+    const updatedSpace: SpaceListing = {
+      id: editingSpaceId || `space-${Date.now()}`,
+      slug: (spaceSlug.trim() || spaceTitle.trim()).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       title: spaceTitle.trim(),
       country: spaceCountry,
       location: spaceLocation.trim(),
       spaceType,
-      experienceLabel: expMap[spaceType],
+      experienceLabel: spaceExpLabel,
       pricePerSessionUsd: spacePriceUsd,
       capacityLabel: spaceCapacity.trim() || 'Up to 10 Guests',
       durationHours: spaceDuration.trim(),
       image: spaceImage.trim(),
       description: spaceDesc.trim(),
-      highlights: [expMap[spaceType], spaceLocation.trim()],
+      highlights: parsedHighlights.length > 0 ? parsedHighlights : [spaceExpLabel, spaceLocation.trim()],
     };
-    setCatalogSpaces((prev) => [created, ...prev]);
-    setSpaceTitle('');
-    setSpaceDesc('');
-    setNotice({
-      type: 'ok',
-      text: `Added space "${created.title}" (${created.experienceLabel}) to Spaces inventory.`,
-    });
+
+    if (editingSpaceId) {
+      setCatalogSpaces((prev) => prev.map((sp) => (sp.id === editingSpaceId ? updatedSpace : sp)));
+      setNotice({ type: 'ok', text: `Saved changes to space "${updatedSpace.title}".` });
+    } else {
+      setCatalogSpaces((prev) => [updatedSpace, ...prev]);
+      resetSpaceForm();
+      setNotice({ type: 'ok', text: `Added space "${updatedSpace.title}" to live Spaces catalog.` });
+    }
   };
 
-  // 5. Add New Event Handler
-  const handleCreateNewEvent = (e: React.FormEvent) => {
+  // ============================================================================
+  // 5. EVENTS EDIT / CREATE HANDLERS
+  // ============================================================================
+  const resetEventForm = () => {
+    setEditingEvtId(null);
+    setEvtTitle('');
+    setEvtSlug('');
+    setEvtCountry('Sri Lanka');
+    setEvtCity('Kandy');
+    setEvtVenue('Temple of the Sacred Tooth Precinct, Kandy');
+    setEvtType('Festival');
+    setEvtTimeMode('Annual');
+    setEvtStartDate('2026-12-20');
+    setEvtEndDate('2026-12-22');
+    setEvtDateLabel('December 2026');
+    setEvtPriceUsd(65);
+    setEvtPriceLkr(19500);
+    setEvtImage('/images/tour-amalfi.jpg');
+    setEvtDesc('');
+    setEvtErrors({});
+  };
+
+  const handleSelectEventForEdit = (evt: EventListing) => {
+    setEditingEvtId(evt.id);
+    setEvtTitle(evt.title);
+    setEvtSlug(evt.slug);
+    setEvtCountry(evt.country);
+    setEvtCity(evt.city);
+    setEvtVenue(evt.venue);
+    setEvtType(evt.eventType);
+    setEvtTimeMode(evt.timeMode);
+    setEvtStartDate(evt.startDate);
+    setEvtEndDate(evt.endDate);
+    setEvtDateLabel(evt.dateLabel);
+    setEvtPriceUsd(evt.priceUsd);
+    setEvtPriceLkr(evt.priceLkr);
+    setEvtImage(evt.image);
+    setEvtDesc(evt.description);
+    setEvtErrors({});
+    setNotice({ type: 'ok', text: `Loaded event "${evt.title}" for editing.` });
+  };
+
+  const handleCreateOrSaveEvent = (e: React.FormEvent) => {
     e.preventDefault();
     setNotice(null);
     const errs: Record<string, string> = {};
-    if (!evtTitle.trim() || evtTitle.trim().length < 4) {
-      errs.title = 'Event title is required (minimum 4 characters).';
+    if (!evtTitle.trim() || evtTitle.trim().length < 3) {
+      errs.title = 'Event title is required (minimum 3 characters).';
     }
-    if (!evtVenue.trim() || evtVenue.trim().length < 3) {
+    if (!evtVenue.trim() || evtVenue.trim().length < 2) {
       errs.venue = 'Venue / city is required.';
     }
     if (!evtStartDate) {
-      errs.startDate = 'Event date is required.';
+      errs.startDate = 'Event start date is required.';
     }
     if (!Number.isFinite(evtPriceUsd) || evtPriceUsd < 5 || evtPriceUsd > 10000) {
       errs.price = 'Ticket price must be between $5 and $10,000 USD.';
@@ -771,8 +1266,8 @@ export default function AdminBackOfficePage() {
     if (!evtImage.trim()) {
       errs.image = 'Please upload an event banner photo or enter an image URL.';
     }
-    if (!evtDesc.trim() || evtDesc.trim().length < 10) {
-      errs.desc = 'Please enter an event description (minimum 10 characters).';
+    if (!evtDesc.trim() || evtDesc.trim().length < 6) {
+      errs.desc = 'Please enter an event description.';
     }
 
     if (Object.keys(errs).length > 0) {
@@ -782,51 +1277,88 @@ export default function AdminBackOfficePage() {
     }
 
     setEvtErrors({});
-    const created: EventListing = {
-      id: `evt-${Date.now()}`,
-      slug: evtTitle.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    const updatedEvt: EventListing = {
+      id: editingEvtId || `evt-${Date.now()}`,
+      slug: (evtSlug.trim() || evtTitle.trim()).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       title: evtTitle.trim(),
       country: evtCountry,
-      city: evtVenue.trim(),
+      city: evtCity.trim() || evtVenue.trim(),
       eventType: evtType,
       timeMode: evtTimeMode,
       dateLabel: evtDateLabel.trim() || evtStartDate,
       startDate: evtStartDate,
-      endDate: evtStartDate,
+      endDate: evtEndDate || evtStartDate,
       priceUsd: evtPriceUsd,
-      priceLkr: evtPriceUsd * 300,
+      priceLkr: Number.isFinite(evtPriceLkr) && evtPriceLkr > 0 ? evtPriceLkr : evtPriceUsd * 300,
       image: evtImage.trim(),
       description: evtDesc.trim(),
       venue: evtVenue.trim(),
     };
-    setCatalogEvents((prev) => [created, ...prev]);
-    setEvtTitle('');
-    setEvtDesc('');
-    setNotice({
-      type: 'ok',
-      text: `Published event "${created.title}" (${created.eventType} • ${created.timeMode}) to Events catalog.`,
-    });
+
+    if (editingEvtId) {
+      setCatalogEvents((prev) => prev.map((item) => (item.id === editingEvtId ? updatedEvt : item)));
+      setNotice({ type: 'ok', text: `Saved changes to event "${updatedEvt.title}".` });
+    } else {
+      setCatalogEvents((prev) => [updatedEvt, ...prev]);
+      resetEventForm();
+      setNotice({ type: 'ok', text: `Published event "${updatedEvt.title}" to live Events catalog.` });
+    }
   };
 
-  // 6. Add New Destination Handler
-  const handleCreateNewDestination = (e: React.FormEvent) => {
+  // ============================================================================
+  // 6. DESTINATIONS EDIT / CREATE HANDLERS
+  // ============================================================================
+  const resetDestinationForm = () => {
+    setEditingDestId(null);
+    setDestName('');
+    setDestSlug('');
+    setDestCountry('Sri Lanka');
+    setDestFlag('LK');
+    setDestType('Mountain');
+    setDestPriceUsd(1250);
+    setDestRating(4.9);
+    setDestLinkedGuideSlug('sri-lanka-highlands');
+    setDestHighlights('Nine Arch Bridge, Tea Estates, Waterfalls');
+    setDestImage('/images/hero-highland-train.jpg');
+    setDestDesc('');
+    setDestErrors({});
+  };
+
+  const handleSelectDestinationForEdit = (d: AuraDestinationCard) => {
+    setEditingDestId(d.id);
+    setDestName(d.name);
+    setDestSlug(d.slug);
+    setDestCountry(d.country);
+    setDestFlag(d.countryFlag || '');
+    setDestType(d.destinationType);
+    setDestPriceUsd(d.startingPriceUsd);
+    setDestRating(d.rating);
+    setDestLinkedGuideSlug(d.linkedGuideSlug || 'sri-lanka-highlands');
+    setDestHighlights((d.highlights || []).join(', '));
+    setDestImage(d.image);
+    setDestDesc(d.description);
+    setDestErrors({});
+    setNotice({ type: 'ok', text: `Loaded destination "${d.name}" for editing.` });
+  };
+
+  const handleCreateOrSaveDestination = (e: React.FormEvent) => {
     e.preventDefault();
     setNotice(null);
     const errs: Record<string, string> = {};
-    if (!destName.trim() || destName.trim().length < 3) {
-      errs.name = 'Destination name is required (minimum 3 characters).';
+    if (!destName.trim() || destName.trim().length < 2) {
+      errs.name = 'Destination name is required.';
     }
     if (!destCountry.trim() || destCountry.trim().length < 2) {
       errs.country = 'Country name is required.';
     }
-    if (!Number.isFinite(destPriceUsd) || destPriceUsd < 50 || destPriceUsd > 25000) {
-      errs.price = 'Starting package price must be between $50 and $25,000 USD.';
+    if (!Number.isFinite(destPriceUsd) || destPriceUsd < 20 || destPriceUsd > 25000) {
+      errs.price = 'Starting package price must be between $20 and $25,000 USD.';
     }
     if (!destImage.trim()) {
       errs.image = 'Please upload a destination photo or enter an image URL.';
     }
-    if (!destDesc.trim() || destDesc.trim().length < 10) {
-      errs.desc = 'Destination description is required (minimum 10 characters).';
+    if (!destDesc.trim() || destDesc.trim().length < 6) {
+      errs.desc = 'Destination description is required.';
     }
 
     if (Object.keys(errs).length > 0) {
@@ -836,34 +1368,63 @@ export default function AdminBackOfficePage() {
     }
 
     setDestErrors({});
-    const created: AuraDestinationCard = {
-      id: `dest-${Date.now()}`,
-      slug: destName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    const updatedDest: AuraDestinationCard = {
+      id: editingDestId || `dest-${Date.now()}`,
+      slug: (destSlug.trim() || destName.trim()).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       name: destName.trim(),
       country: destCountry.trim(),
-      countryFlag: '',
+      countryFlag: destFlag.trim(),
       destinationType: destType,
       startingPriceUsd: destPriceUsd,
-      rating: 4.9,
+      rating: Number.isFinite(destRating) ? destRating : 4.9,
       image: destImage.trim(),
       description: destDesc.trim(),
       highlights: destHighlights
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean),
-      linkedGuideSlug: 'sri-lanka-highlands',
+      linkedGuideSlug: destLinkedGuideSlug.trim() || 'sri-lanka-highlands',
     };
-    setCatalogDestinations((prev) => [created, ...prev]);
-    setDestName('');
-    setDestDesc('');
-    setNotice({
-      type: 'ok',
-      text: `Added destination "${created.name}" (${created.destinationType}) to Destinations catalog.`,
-    });
+
+    if (editingDestId) {
+      setCatalogDestinations((prev) => prev.map((d) => (d.id === editingDestId ? updatedDest : d)));
+      setNotice({ type: 'ok', text: `Saved changes to destination "${updatedDest.name}".` });
+    } else {
+      setCatalogDestinations((prev) => [updatedDest, ...prev]);
+      resetDestinationForm();
+      setNotice({ type: 'ok', text: `Added destination "${updatedDest.name}" to live Destinations catalog.` });
+    }
   };
 
-  // 7. Add New Gallery Item Handler
-  const handleCreateNewGalleryItem = (e: React.FormEvent) => {
+  // ============================================================================
+  // 7. GALLERY EDIT / CREATE HANDLERS
+  // ============================================================================
+  const resetGalleryForm = () => {
+    setEditingGalId(null);
+    setGalTitle('');
+    setGalCountry('Sri Lanka');
+    setGalCategory('Sri Lanka');
+    setGalDate('November 2026');
+    setGalImage('/images/tour-sigiriya.jpg');
+    setGalPhotographer('Nimuthu Jayasinghe');
+    setGalDesc('');
+    setGalErrors({});
+  };
+
+  const handleSelectGalleryForEdit = (g: GalleryItem) => {
+    setEditingGalId(g.id);
+    setGalTitle(g.title);
+    setGalCountry(g.country);
+    setGalCategory(g.category);
+    setGalDate(g.date);
+    setGalImage(g.image);
+    setGalPhotographer(g.photographer);
+    setGalDesc(g.description);
+    setGalErrors({});
+    setNotice({ type: 'ok', text: `Loaded gallery photo "${g.title}" for editing.` });
+  };
+
+  const handleCreateOrSaveGalleryItem = (e: React.FormEvent) => {
     e.preventDefault();
     setNotice(null);
     const errs: Record<string, string> = {};
@@ -876,8 +1437,8 @@ export default function AdminBackOfficePage() {
     if (!galImage.trim()) {
       errs.image = 'Please upload a photo or enter an image URL.';
     }
-    if (!galDesc.trim() || galDesc.trim().length < 10) {
-      errs.desc = 'Photo caption is required (minimum 10 characters).';
+    if (!galDesc.trim() || galDesc.trim().length < 5) {
+      errs.desc = 'Photo caption is required.';
     }
 
     if (Object.keys(errs).length > 0) {
@@ -887,32 +1448,78 @@ export default function AdminBackOfficePage() {
     }
 
     setGalErrors({});
-    const created: GalleryItem = {
-      id: `gal-${Date.now()}`,
+    const updatedGal: GalleryItem = {
+      id: editingGalId || `gal-${Date.now()}`,
       title: galTitle.trim(),
       country: galCountry.trim(),
       category: galCategory,
-      date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
+      date:
+        galDate.trim() ||
+        new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
       image: galImage.trim(),
       description: galDesc.trim(),
       photographer: galPhotographer.trim() || 'Editorial Team',
     };
-    setCatalogGallery((prev) => [created, ...prev]);
-    setGalTitle('');
-    setGalDesc('');
-    setNotice({ type: 'ok', text: `Added photo "${created.title}" to Gallery.` });
+
+    if (editingGalId) {
+      setCatalogGallery((prev) => prev.map((item) => (item.id === editingGalId ? updatedGal : item)));
+      setNotice({ type: 'ok', text: `Saved changes to gallery photo "${updatedGal.title}".` });
+    } else {
+      setCatalogGallery((prev) => [updatedGal, ...prev]);
+      resetGalleryForm();
+      setNotice({ type: 'ok', text: `Added photo "${updatedGal.title}" to live Gallery.` });
+    }
   };
 
-  // 8. Add New Blog Post Handler
-  const handleCreateNewBlog = (e: React.FormEvent) => {
+  // ============================================================================
+  // 8. BLOGS EDIT / CREATE HANDLERS
+  // ============================================================================
+  const resetBlogForm = () => {
+    setEditingBlogId(null);
+    setBlogTitle('');
+    setBlogSlug('');
+    setBlogSubtitle('');
+    setBlogCategory('Destination Guide');
+    setBlogAuthor('Nimuthu Jayasinghe');
+    setBlogAuthorRole('Destination Specialist');
+    setBlogAuthorCreds('Verified Field Dispatch');
+    setBlogPublishedAt('2026-11-17');
+    setBlogReadTime(6);
+    setBlogEmbeddedTourSlug('sri-lanka-10-days-dream-route');
+    setBlogTakeawaysLines(
+      'Book scenic highland rail seats at least 30 days ahead.\nCombine Cultural Triangle mornings with afternoon wildlife safaris.\nChoose boutique tea bungalows with half-board dining.'
+    );
+    setBlogImage('/images/blog-editorial.jpg');
+    setBlogErrors({});
+  };
+
+  const handleSelectBlogForEdit = (b: BlogPost) => {
+    setEditingBlogId(b.id);
+    setBlogTitle(b.title);
+    setBlogSlug(b.slug);
+    setBlogSubtitle(b.subtitle);
+    setBlogCategory(b.category);
+    setBlogAuthor(b.author.name);
+    setBlogAuthorRole(b.author.role);
+    setBlogAuthorCreds(b.author.credentials);
+    setBlogPublishedAt(b.publishedAt);
+    setBlogReadTime(b.readingTimeMinutes);
+    setBlogEmbeddedTourSlug(b.embeddedTourSlug);
+    setBlogTakeawaysLines((b.sections?.[0]?.checklistItems || []).join('\n'));
+    setBlogImage(b.heroImage);
+    setBlogErrors({});
+    setNotice({ type: 'ok', text: `Loaded blog article "${b.title}" for editing.` });
+  };
+
+  const handleCreateOrSaveBlog = (e: React.FormEvent) => {
     e.preventDefault();
     setNotice(null);
     const errs: Record<string, string> = {};
-    if (!blogTitle.trim() || blogTitle.trim().length < 6) {
-      errs.title = 'Blog article title is required (minimum 6 characters).';
+    if (!blogTitle.trim() || blogTitle.trim().length < 4) {
+      errs.title = 'Blog article title is required (minimum 4 characters).';
     }
-    if (!blogSubtitle.trim() || blogSubtitle.trim().length < 12) {
-      errs.subtitle = 'Article excerpt / subtitle is required (minimum 12 characters).';
+    if (!blogSubtitle.trim() || blogSubtitle.trim().length < 8) {
+      errs.subtitle = 'Article excerpt / subtitle is required.';
     }
     if (!blogAuthor.trim()) {
       errs.author = 'Author name is required.';
@@ -931,27 +1538,47 @@ export default function AdminBackOfficePage() {
     }
 
     setBlogErrors({});
-    const created: BlogPost = {
-      ...BLOG_POSTS[0],
-      id: `blog-${Date.now()}`,
-      slug: blogTitle.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    const existingBlog = editingBlogId ? catalogBlogs.find((b) => b.id === editingBlogId) : null;
+    const baseBlog = existingBlog || BLOG_POSTS[0];
+    const parsedTakeaways = blogTakeawaysLines
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    const updatedSections = baseBlog.sections.map((sec, idx) =>
+      idx === 0 && parsedTakeaways.length > 0
+        ? { ...sec, checklistItems: parsedTakeaways }
+        : sec
+    );
+
+    const updatedBlog: BlogPost = {
+      ...baseBlog,
+      id: existingBlog ? existingBlog.id : `blog-${Date.now()}`,
+      slug: (blogSlug.trim() || blogTitle.trim()).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       title: blogTitle.trim(),
       subtitle: blogSubtitle.trim(),
       category: blogCategory,
       heroImage: blogImage.trim(),
       author: {
         name: blogAuthor.trim(),
-        role: 'Destination Specialist',
-        credentials: 'Verified Field Dispatch',
+        role: blogAuthorRole.trim() || 'Destination Specialist',
+        credentials: blogAuthorCreds.trim() || 'Verified Field Dispatch',
       },
-      publishedAt: new Date().toISOString().slice(0, 10),
+      publishedAt: blogPublishedAt.trim() || new Date().toISOString().slice(0, 10),
       lastVerifiedAt: new Date().toISOString().slice(0, 10),
       readingTimeMinutes: blogReadTime,
+      embeddedTourSlug: blogEmbeddedTourSlug.trim() || TOURS[0].slug,
+      sections: updatedSections,
     };
-    setCatalogBlogs((prev) => [created, ...prev]);
-    setBlogTitle('');
-    setBlogSubtitle('');
-    setNotice({ type: 'ok', text: `Published blog article "${created.title}" to Blogs.` });
+
+    if (editingBlogId) {
+      setCatalogBlogs((prev) => prev.map((b) => (b.id === editingBlogId ? updatedBlog : b)));
+      setNotice({ type: 'ok', text: `Saved changes to blog article "${updatedBlog.title}".` });
+    } else {
+      setCatalogBlogs((prev) => [updatedBlog, ...prev]);
+      resetBlogForm();
+      setNotice({ type: 'ok', text: `Published blog article "${updatedBlog.title}" to live Blogs.` });
+    }
   };
 
   const handleExportManifestCsv = () => {
@@ -1216,6 +1843,16 @@ export default function AdminBackOfficePage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
             <button
               type="button"
+              className="btn btn-outline btn-sm"
+              onClick={async () => {
+                await resetCatalogToDefaults();
+                setNotice({ type: 'ok', text: 'Restored all 8 catalog categories to factory default items.' });
+              }}
+            >
+              Reset Default Catalog
+            </button>
+            <button
+              type="button"
               id="admin-export-csv-btn"
               className="btn btn-outline btn-sm"
               onClick={handleExportManifestCsv}
@@ -1359,7 +1996,7 @@ export default function AdminBackOfficePage() {
                     }}
                   >
                     <div style={{ fontWeight: 700, fontSize: '0.92rem', marginBottom: '0.85rem' }}>
-                      Catalog Inventory Summary (Click any section to add or manage items)
+                      Catalog Inventory Summary (Click any section to add, edit, or remove items)
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem' }}>
                       {(
@@ -1680,9 +2317,11 @@ export default function AdminBackOfficePage() {
                 </div>
               )}
 
-              {/* 4. TOURS MANAGEMENT */}
+              {/* ================================================================
+                  4. TOURS MANAGEMENT (CREATE + FULL EDIT OF EVERY TOUR & DAY)
+                 ================================================================ */}
               {activeTab === 'TOURS' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 370px', gap: '1.5rem', alignItems: 'start' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 480px', gap: '1.5rem', alignItems: 'start' }}>
                   <div
                     style={{
                       background: 'var(--bg-surface)',
@@ -1691,6 +2330,29 @@ export default function AdminBackOfficePage() {
                       overflow: 'hidden',
                     }}
                   >
+                    <div
+                      style={{
+                        padding: '0.85rem 1rem',
+                        borderBottom: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <span style={{ fontWeight: 700, fontSize: '0.88rem' }}>
+                        All Tours ({catalogTours.length}) — Click &ldquo;Edit&rdquo; on any row to modify all details &amp; itinerary
+                      </span>
+                      {editingTourId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                          onClick={resetTourForm}
+                        >
+                          + Add New Tour
+                        </button>
+                      )}
+                    </div>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <thead>
                         <tr>
@@ -1698,14 +2360,20 @@ export default function AdminBackOfficePage() {
                           <th style={thStyle}>Type &amp; Cities</th>
                           <th style={thStyle}>Duration</th>
                           <th style={thStyle}>Starting Price</th>
-                          <th style={{ ...thStyle, textAlign: 'right' }}>Action</th>
+                          <th style={{ ...thStyle, textAlign: 'right' }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
                         {catalogTours.map((t) => {
                           const citiesCount = t.citiesVisited?.length || t.itinerary.length;
+                          const isEditing = editingTourId === t.id;
                           return (
-                            <tr key={t.id}>
+                            <tr
+                              key={t.id}
+                              style={{
+                                background: isEditing ? 'rgba(11, 79, 108, 0.06)' : undefined,
+                              }}
+                            >
                               <td style={{ ...cellStyle, fontWeight: 600 }}>
                                 <Link href={`/tours/${t.slug}`} style={{ color: 'var(--color-ocean)' }}>
                                   {t.title}
@@ -1719,7 +2387,7 @@ export default function AdminBackOfficePage() {
                                   {t.packageStyle || 'Tailor Made'}
                                 </div>
                                 <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                                  {citiesCount} Cities
+                                  {citiesCount} Cities • {t.itinerary.length} Days
                                 </div>
                               </td>
                               <td style={cellStyle}>{t.durationLabel}</td>
@@ -1727,17 +2395,28 @@ export default function AdminBackOfficePage() {
                                 {formatPrice(t.basePriceUsd)}
                               </td>
                               <td style={{ ...cellStyle, textAlign: 'right' }}>
-                                <button
-                                  type="button"
-                                  className="btn btn-outline btn-sm"
-                                  style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
-                                  onClick={() => {
-                                    setCatalogTours((prev) => prev.filter((item) => item.id !== t.id));
-                                    setNotice({ type: 'ok', text: `Removed tour "${t.title}".` });
-                                  }}
-                                >
-                                  Remove
-                                </button>
+                                <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ocean btn-sm"
+                                    style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                                    onClick={() => handleSelectTourForEdit(t)}
+                                  >
+                                    {isEditing ? 'Editing' : 'Edit'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-outline btn-sm"
+                                    style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
+                                    onClick={() => {
+                                      setCatalogTours((prev) => prev.filter((item) => item.id !== t.id));
+                                      if (editingTourId === t.id) resetTourForm();
+                                      setNotice({ type: 'ok', text: `Removed tour "${t.title}".` });
+                                    }}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           );
@@ -1746,18 +2425,41 @@ export default function AdminBackOfficePage() {
                     </table>
                   </div>
 
+                  {/* TOUR FULL EDITOR PANEL */}
                   <div
                     style={{
                       background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
+                      border: editingTourId ? '2px solid var(--color-ocean)' : '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
                       padding: '1.35rem',
+                      maxHeight: '85vh',
+                      overflowY: 'auto',
                     }}
                   >
-                    <h2 style={{ fontSize: '0.98rem', fontWeight: 700, marginBottom: '1rem' }}>
-                      Add New Tour Package
-                    </h2>
-                    <form onSubmit={handleCreateNewTour} noValidate>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginBottom: '1rem',
+                      }}
+                    >
+                      <h2 style={{ fontSize: '0.98rem', fontWeight: 800, margin: 0 }}>
+                        {editingTourId ? 'Edit Tour Package (All Fields)' : 'Add New Tour Package'}
+                      </h2>
+                      {editingTourId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.2rem 0.55rem', fontSize: '0.72rem' }}
+                          onClick={resetTourForm}
+                        >
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+
+                    <form onSubmit={handleCreateOrSaveTour} noValidate>
                       <div className="form-group">
                         <label className="form-label">Package Title *</label>
                         <input
@@ -1768,9 +2470,43 @@ export default function AdminBackOfficePage() {
                             setNewTourTitle(e.target.value);
                             if (tourErrors.title) setTourErrors((p) => ({ ...p, title: '' }));
                           }}
-                          placeholder="e.g. Sri Lanka 8 Days - Rhythms of Ceylon"
+                          placeholder="e.g. Sri Lanka 10 Days - Dream Route"
                         />
                         {tourErrors.title && <div className="form-error-msg">{tourErrors.title}</div>}
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div className="form-group">
+                          <label className="form-label">URL Slug</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={newTourSlug}
+                            onChange={(e) => setNewTourSlug(e.target.value)}
+                            placeholder="auto-generated-from-title"
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Featured Badge</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={newTourFeaturedBadge}
+                            onChange={(e) => setNewTourFeaturedBadge(e.target.value)}
+                            placeholder="Tailor Made • Best Seller"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Subtitle / Short Tagline</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={newTourSubtitle}
+                          onChange={(e) => setNewTourSubtitle(e.target.value)}
+                          placeholder="10 Days 9 Nights Tailor-Made Sri Lanka Journey..."
+                        />
                       </div>
 
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
@@ -1806,6 +2542,34 @@ export default function AdminBackOfficePage() {
                         </div>
                       </div>
 
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div className="form-group">
+                          <label className="form-label">Primary Category</label>
+                          <select
+                            className="form-select"
+                            value={newTourCategory}
+                            onChange={(e) => setNewTourCategory(e.target.value as Tour['category'])}
+                          >
+                            <option value="Cultural & Culinary">Cultural &amp; Culinary</option>
+                            <option value="Mountain & Trekking">Mountain &amp; Trekking</option>
+                            <option value="Coastal & Sailing">Coastal &amp; Sailing</option>
+                            <option value="Wildlife & Nature">Wildlife &amp; Nature</option>
+                          </select>
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Difficulty</label>
+                          <select
+                            className="form-select"
+                            value={newTourDifficulty}
+                            onChange={(e) => setNewTourDifficulty(e.target.value as Tour['difficulty'])}
+                          >
+                            <option value="Easy">Easy</option>
+                            <option value="Moderate">Moderate</option>
+                            <option value="Challenging">Challenging</option>
+                          </select>
+                        </div>
+                      </div>
+
                       <div className="form-group">
                         <label className="form-label">Suitable For *</label>
                         <input
@@ -1821,37 +2585,38 @@ export default function AdminBackOfficePage() {
                         {tourErrors.suitableFor && <div className="form-error-msg">{tourErrors.suitableFor}</div>}
                       </div>
 
-                      <div className="form-group">
-                        <label className="form-label">Cities Visited (Comma-Separated) *</label>
-                        <input
-                          type="text"
-                          className={`form-input ${tourErrors.region ? 'input-error' : ''}`}
-                          value={newTourRegion}
-                          onChange={(e) => {
-                            setNewTourRegion(e.target.value);
-                            if (tourErrors.region) setTourErrors((p) => ({ ...p, region: '' }));
-                          }}
-                          placeholder="Negombo, Sigiriya, Kandy, Nuwara Eliya, Bentota"
-                        />
-                        {tourErrors.region && <div className="form-error-msg">{tourErrors.region}</div>}
-                      </div>
-
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                         <div className="form-group">
-                          <label className="form-label">Days (1–30) *</label>
+                          <label className="form-label">Days (1–60) *</label>
                           <input
                             type="number"
                             className={`form-input ${tourErrors.days ? 'input-error' : ''}`}
                             value={newTourDays}
                             onChange={(e) => {
-                              setNewTourDays(Number(e.target.value));
+                              const d = Number(e.target.value);
+                              setNewTourDays(d);
+                              const n = Math.max(0, d - 1);
+                              setNewTourDurationLabel(n > 0 ? `${d} Days ${n} Nights` : `${d} Day`);
                               if (tourErrors.days) setTourErrors((p) => ({ ...p, days: '' }));
                             }}
                           />
                           {tourErrors.days && <div className="form-error-msg">{tourErrors.days}</div>}
                         </div>
                         <div className="form-group">
-                          <label className="form-label">Starting At (USD) *</label>
+                          <label className="form-label">Duration Label</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={newTourDurationLabel}
+                            onChange={(e) => setNewTourDurationLabel(e.target.value)}
+                            placeholder="10 Days 9 Nights"
+                          />
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div className="form-group">
+                          <label className="form-label">Adult Price (USD) *</label>
                           <input
                             type="number"
                             className={`form-input ${tourErrors.price ? 'input-error' : ''}`}
@@ -1863,10 +2628,88 @@ export default function AdminBackOfficePage() {
                           />
                           {tourErrors.price && <div className="form-error-msg">{tourErrors.price}</div>}
                         </div>
+                        <div className="form-group">
+                          <label className="form-label">Child Price (USD)</label>
+                          <input
+                            type="number"
+                            className="form-input"
+                            value={newTourChildPrice}
+                            onChange={(e) => setNewTourChildPrice(Number(e.target.value))}
+                          />
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '0.5rem' }}>
+                        <div className="form-group">
+                          <label className="form-label">Deposit %</label>
+                          <input
+                            type="number"
+                            className="form-input"
+                            value={newTourDepositPct}
+                            onChange={(e) => setNewTourDepositPct(Number(e.target.value))}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Free Cancel (h)</label>
+                          <input
+                            type="number"
+                            className="form-input"
+                            value={newTourCancelHours}
+                            onChange={(e) => setNewTourCancelHours(Number(e.target.value))}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Min Guests</label>
+                          <input
+                            type="number"
+                            className="form-input"
+                            value={newTourMinGroup}
+                            onChange={(e) => setNewTourMinGroup(Number(e.target.value))}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Max Guests</label>
+                          <input
+                            type="number"
+                            className="form-input"
+                            value={newTourMaxGroup}
+                            onChange={(e) => setNewTourMaxGroup(Number(e.target.value))}
+                          />
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem' }}>
+                        <div className="form-group">
+                          <label className="form-label">Best Season</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={newTourBestSeason}
+                            onChange={(e) => setNewTourBestSeason(e.target.value)}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Start Point</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={newTourStartPoint}
+                            onChange={(e) => setNewTourStartPoint(e.target.value)}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">End Point</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={newTourEndPoint}
+                            onChange={(e) => setNewTourEndPoint(e.target.value)}
+                          />
+                        </div>
                       </div>
 
                       <AdminImagePicker
-                        label="Tour Cover Image *"
+                        label="Primary Cover Image *"
                         value={newTourImage}
                         onChange={(url) => {
                           setNewTourImage(url);
@@ -1876,17 +2719,463 @@ export default function AdminBackOfficePage() {
                         onNotify={setNotice}
                       />
 
+                      <div className="form-group">
+                        <label className="form-label">Gallery Carousel Images (Comma-Separated URLs)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={newTourGalleryText}
+                          onChange={(e) => setNewTourGalleryText(e.target.value)}
+                          placeholder="/images/tour-sigiriya.jpg, /images/hero-highland-train.jpg"
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Tour Summary Description</label>
+                        <textarea
+                          rows={3}
+                          className="form-textarea"
+                          value={newTourSummaryDesc}
+                          onChange={(e) => setNewTourSummaryDesc(e.target.value)}
+                          placeholder="Detailed overview shown in the Tour Summary card..."
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Cities Visited (Comma-Separated) *</label>
+                        <input
+                          type="text"
+                          className={`form-input ${tourErrors.region ? 'input-error' : ''}`}
+                          value={newTourRegion}
+                          onChange={(e) => {
+                            setNewTourRegion(e.target.value);
+                            if (tourErrors.region) setTourErrors((p) => ({ ...p, region: '' }));
+                          }}
+                          placeholder="Negombo, Anuradhapura, Sigiriya, Kandy, Nuwara Eliya, Yala, Kalutara, Colombo"
+                        />
+                        {tourErrors.region && <div className="form-error-msg">{tourErrors.region}</div>}
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Tour Themes (Comma-Separated)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={newTourThemesText}
+                          onChange={(e) => setNewTourThemesText(e.target.value)}
+                          placeholder="Beach, City Tours, Culture, History, Nature, Wildlife"
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Top Key Inclusions Chips (Comma-Separated)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={newTourKeyInclusionsText}
+                          onChange={(e) => setNewTourKeyInclusionsText(e.target.value)}
+                          placeholder="Accommodation, Airport Pick-up, Airport Drop-off, Breakfast & Dinner..."
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Full Inclusions List (One per line)</label>
+                        <textarea
+                          rows={3}
+                          className="form-textarea"
+                          value={newTourInclusionsLines}
+                          onChange={(e) => setNewTourInclusionsLines(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Full Exclusions List (One per line)</label>
+                        <textarea
+                          rows={2}
+                          className="form-textarea"
+                          value={newTourExclusionsLines}
+                          onChange={(e) => setNewTourExclusionsLines(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Booking Conditions (One per line)</label>
+                        <textarea
+                          rows={2}
+                          className="form-textarea"
+                          value={newTourConditionsLines}
+                          onChange={(e) => setNewTourConditionsLines(e.target.value)}
+                        />
+                      </div>
+
+                      {/* Lead Guide Info */}
+                      <div
+                        style={{
+                          padding: '0.85rem',
+                          background: 'var(--bg-canvas)',
+                          border: '1px solid var(--border-subtle)',
+                          borderRadius: 'var(--radius-sm)',
+                          marginBottom: '1rem',
+                        }}
+                      >
+                        <div style={{ fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.55rem' }}>
+                          Lead Specialist / Guide Details
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+                          <div className="form-group" style={{ marginBottom: '0.5rem' }}>
+                            <label className="form-label">Guide Name</label>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={newTourGuideName}
+                              onChange={(e) => setNewTourGuideName(e.target.value)}
+                            />
+                          </div>
+                          <div className="form-group" style={{ marginBottom: '0.5rem' }}>
+                            <label className="form-label">Guide Role</label>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={newTourGuideRole}
+                              onChange={(e) => setNewTourGuideRole(e.target.value)}
+                            />
+                          </div>
+                        </div>
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                          <label className="form-label">Guide Bio</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={newTourGuideBio}
+                            onChange={(e) => setNewTourGuideBio(e.target.value)}
+                          />
+                        </div>
+                      </div>
+
+                      {/* DAY-BY-DAY ITINERARY EDITOR */}
+                      <div
+                        style={{
+                          padding: '0.9rem',
+                          background: 'var(--bg-canvas)',
+                          border: '1px solid var(--border-strong)',
+                          borderRadius: 'var(--radius-sm)',
+                          marginBottom: '1rem',
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            marginBottom: '0.75rem',
+                          }}
+                        >
+                          <span style={{ fontWeight: 800, fontSize: '0.84rem' }}>
+                            Day-by-Day Itinerary ({newTourItinerary.length} Blocks)
+                          </span>
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            style={{ padding: '0.22rem 0.6rem', fontSize: '0.74rem' }}
+                            onClick={handleAddItineraryDay}
+                          >
+                            + Add Day
+                          </button>
+                        </div>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                          {newTourItinerary.map((dayItem, idx) => (
+                            <div
+                              key={idx}
+                              style={{
+                                background: 'var(--bg-surface)',
+                                border: '1px solid var(--border-subtle)',
+                                borderRadius: 'var(--radius-sm)',
+                                padding: '0.75rem',
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  marginBottom: '0.5rem',
+                                }}
+                              >
+                                <strong style={{ fontSize: '0.78rem', color: 'var(--color-ocean)' }}>
+                                  #{idx + 1}: {dayItem.dayLabel || `Day ${dayItem.day}`} — {dayItem.cityName || dayItem.location}
+                                </strong>
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-sm"
+                                  style={{
+                                    padding: '0.15rem 0.45rem',
+                                    fontSize: '0.7rem',
+                                    color: 'var(--color-coral)',
+                                  }}
+                                  onClick={() => handleRemoveItineraryDay(idx)}
+                                >
+                                  Remove Day
+                                </button>
+                              </div>
+
+                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                                <div className="form-group" style={{ marginBottom: '0.45rem' }}>
+                                  <label className="form-label" style={{ fontSize: '0.72rem' }}>
+                                    Day Label (e.g. Day 01, Day 07 &amp; 08)
+                                  </label>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    style={{ padding: '0.4rem 0.6rem', fontSize: '0.78rem' }}
+                                    value={dayItem.dayLabel || `Day ${String(dayItem.day).padStart(2, '0')}`}
+                                    onChange={(e) => handleUpdateItineraryDay(idx, { dayLabel: e.target.value })}
+                                  />
+                                </div>
+                                <div className="form-group" style={{ marginBottom: '0.45rem' }}>
+                                  <label className="form-label" style={{ fontSize: '0.72rem' }}>
+                                    City Name
+                                  </label>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    style={{ padding: '0.4rem 0.6rem', fontSize: '0.78rem' }}
+                                    value={dayItem.cityName || dayItem.location}
+                                    onChange={(e) =>
+                                      handleUpdateItineraryDay(idx, {
+                                        cityName: e.target.value,
+                                        location: e.target.value,
+                                      })
+                                    }
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="form-group" style={{ marginBottom: '0.45rem' }}>
+                                <label className="form-label" style={{ fontSize: '0.72rem' }}>
+                                  Day Headline / Title
+                                </label>
+                                <input
+                                  type="text"
+                                  className="form-input"
+                                  style={{ padding: '0.4rem 0.6rem', fontSize: '0.78rem' }}
+                                  value={dayItem.title}
+                                  onChange={(e) => handleUpdateItineraryDay(idx, { title: e.target.value })}
+                                />
+                              </div>
+
+                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                                <div className="form-group" style={{ marginBottom: '0.45rem' }}>
+                                  <label className="form-label" style={{ fontSize: '0.72rem' }}>
+                                    Accommodation / Hotel
+                                  </label>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    style={{ padding: '0.4rem 0.6rem', fontSize: '0.78rem' }}
+                                    value={dayItem.accommodation || ''}
+                                    onChange={(e) => handleUpdateItineraryDay(idx, { accommodation: e.target.value })}
+                                  />
+                                </div>
+                                <div className="form-group" style={{ marginBottom: '0.45rem' }}>
+                                  <label className="form-label" style={{ fontSize: '0.72rem' }}>
+                                    Meal Plan
+                                  </label>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    style={{ padding: '0.4rem 0.6rem', fontSize: '0.78rem' }}
+                                    value={dayItem.mealPlan || ''}
+                                    onChange={(e) => handleUpdateItineraryDay(idx, { mealPlan: e.target.value })}
+                                  />
+                                </div>
+                              </div>
+
+                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                                <div className="form-group" style={{ marginBottom: '0.45rem' }}>
+                                  <label className="form-label" style={{ fontSize: '0.72rem' }}>
+                                    Travel Time
+                                  </label>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    style={{ padding: '0.4rem 0.6rem', fontSize: '0.78rem' }}
+                                    value={dayItem.travelTime || ''}
+                                    onChange={(e) => handleUpdateItineraryDay(idx, { travelTime: e.target.value })}
+                                  />
+                                </div>
+                                <div className="form-group" style={{ marginBottom: '0.45rem' }}>
+                                  <label className="form-label" style={{ fontSize: '0.72rem' }}>
+                                    Transport Mode
+                                  </label>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    style={{ padding: '0.4rem 0.6rem', fontSize: '0.78rem' }}
+                                    value={dayItem.transportMode || ''}
+                                    onChange={(e) => handleUpdateItineraryDay(idx, { transportMode: e.target.value })}
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="form-group" style={{ marginBottom: '0.45rem' }}>
+                                <label className="form-label" style={{ fontSize: '0.72rem' }}>
+                                  Day Summary
+                                </label>
+                                <textarea
+                                  rows={2}
+                                  className="form-textarea"
+                                  style={{ padding: '0.4rem 0.6rem', fontSize: '0.78rem' }}
+                                  value={dayItem.summary}
+                                  onChange={(e) => handleUpdateItineraryDay(idx, { summary: e.target.value })}
+                                />
+                              </div>
+
+                              <div className="form-group" style={{ marginBottom: '0.45rem' }}>
+                                <label className="form-label" style={{ fontSize: '0.72rem' }}>
+                                  Activities (Comma-Separated)
+                                </label>
+                                <input
+                                  type="text"
+                                  className="form-input"
+                                  style={{ padding: '0.4rem 0.6rem', fontSize: '0.78rem' }}
+                                  value={(dayItem.activities || []).join(', ')}
+                                  onChange={(e) =>
+                                    handleUpdateItineraryDay(idx, {
+                                      activities: e.target.value
+                                        .split(',')
+                                        .map((a) => a.trim())
+                                        .filter(Boolean),
+                                    })
+                                  }
+                                />
+                              </div>
+
+                              <div className="form-group" style={{ marginBottom: 0 }}>
+                                <label className="form-label" style={{ fontSize: '0.72rem' }}>
+                                  Day Image URL
+                                </label>
+                                <input
+                                  type="text"
+                                  className="form-input"
+                                  style={{ padding: '0.4rem 0.6rem', fontSize: '0.78rem' }}
+                                  value={dayItem.dayImage || ''}
+                                  onChange={(e) => handleUpdateItineraryDay(idx, { dayImage: e.target.value })}
+                                  placeholder="/images/tour-sigiriya.jpg"
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* FAQS EDITOR */}
+                      <div
+                        style={{
+                          padding: '0.9rem',
+                          background: 'var(--bg-canvas)',
+                          border: '1px solid var(--border-subtle)',
+                          borderRadius: 'var(--radius-sm)',
+                          marginBottom: '1rem',
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            marginBottom: '0.65rem',
+                          }}
+                        >
+                          <span style={{ fontWeight: 800, fontSize: '0.82rem' }}>
+                            Package FAQs ({newTourFaqs.length})
+                          </span>
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            style={{ padding: '0.2rem 0.55rem', fontSize: '0.72rem' }}
+                            onClick={() =>
+                              setNewTourFaqs((prev) => [
+                                ...prev,
+                                {
+                                  question: 'Can we customize hotel categories?',
+                                  answer: 'Yes, all hotels and daily pacing can be tailored to your group.',
+                                },
+                              ])
+                            }
+                          >
+                            + Add FAQ
+                          </button>
+                        </div>
+                        {newTourFaqs.map((faq, fIdx) => (
+                          <div
+                            key={fIdx}
+                            style={{
+                              background: 'var(--bg-surface)',
+                              border: '1px solid var(--border-subtle)',
+                              borderRadius: 'var(--radius-sm)',
+                              padding: '0.6rem',
+                              marginBottom: '0.5rem',
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                              <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>FAQ #{fIdx + 1}</span>
+                              <button
+                                type="button"
+                                onClick={() => setNewTourFaqs((prev) => prev.filter((_, i) => i !== fIdx))}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  color: 'var(--color-coral)',
+                                  fontSize: '0.7rem',
+                                  cursor: 'pointer',
+                                  fontWeight: 700,
+                                }}
+                              >
+                                Remove
+                              </button>
+                            </div>
+                            <input
+                              type="text"
+                              className="form-input"
+                              style={{ padding: '0.35rem 0.55rem', fontSize: '0.76rem', marginBottom: '0.35rem' }}
+                              value={faq.question}
+                              onChange={(e) =>
+                                setNewTourFaqs((prev) =>
+                                  prev.map((item, i) => (i === fIdx ? { ...item, question: e.target.value } : item))
+                                )
+                              }
+                              placeholder="Question"
+                            />
+                            <textarea
+                              rows={2}
+                              className="form-textarea"
+                              style={{ padding: '0.35rem 0.55rem', fontSize: '0.76rem' }}
+                              value={faq.answer}
+                              onChange={(e) =>
+                                setNewTourFaqs((prev) =>
+                                  prev.map((item, i) => (i === fIdx ? { ...item, answer: e.target.value } : item))
+                                )
+                              }
+                              placeholder="Answer"
+                            />
+                          </div>
+                        ))}
+                      </div>
+
                       <button type="submit" className="btn btn-ocean btn-sm" style={{ width: '100%' }}>
-                        Publish Tour Package
+                        {editingTourId ? 'Save Changes to Tour Package' : 'Publish New Tour Package'}
                       </button>
                     </form>
                   </div>
                 </div>
               )}
 
-              {/* 5. HOTELS MANAGEMENT */}
+              {/* ================================================================
+                  5. HOTELS MANAGEMENT (CREATE + FULL EDIT)
+                 ================================================================ */}
               {activeTab === 'HOTELS' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 370px', gap: '1.5rem', alignItems: 'start' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 440px', gap: '1.5rem', alignItems: 'start' }}>
                   <div
                     style={{
                       background: 'var(--bg-surface)',
@@ -1895,6 +3184,29 @@ export default function AdminBackOfficePage() {
                       overflow: 'hidden',
                     }}
                   >
+                    <div
+                      style={{
+                        padding: '0.85rem 1rem',
+                        borderBottom: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <span style={{ fontWeight: 700, fontSize: '0.88rem' }}>
+                        All Hotels ({catalogHotels.length}) — Click &ldquo;Edit&rdquo; on any row to modify
+                      </span>
+                      {editingHotelId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                          onClick={resetHotelForm}
+                        >
+                          + Add New Hotel
+                        </button>
+                      )}
+                    </div>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <thead>
                         <tr>
@@ -1903,44 +3215,61 @@ export default function AdminBackOfficePage() {
                           <th style={thStyle}>Rating &amp; Category</th>
                           <th style={thStyle}>Meal Plan</th>
                           <th style={thStyle}>Rate / Night</th>
-                          <th style={{ ...thStyle, textAlign: 'right' }}>Action</th>
+                          <th style={{ ...thStyle, textAlign: 'right' }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {catalogHotels.map((h) => (
-                          <tr key={h.id}>
-                            <td style={{ ...cellStyle, fontWeight: 600 }}>
-                              <div>{h.name}</div>
-                              <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', fontWeight: 400 }}>
-                                {h.roomType}
-                              </div>
-                            </td>
-                            <td style={cellStyle}>
-                              {h.city}, {h.country}
-                            </td>
-                            <td style={cellStyle}>
-                              <div style={{ fontWeight: 600 }}>{h.starRating}</div>
-                              <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>{h.category}</div>
-                            </td>
-                            <td style={cellStyle}>{h.mealPlan}</td>
-                            <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
-                              {formatPrice(h.pricePerNightUsd)}
-                            </td>
-                            <td style={{ ...cellStyle, textAlign: 'right' }}>
-                              <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
-                                onClick={() => {
-                                  setCatalogHotels((prev) => prev.filter((item) => item.id !== h.id));
-                                  setNotice({ type: 'ok', text: `Removed hotel "${h.name}".` });
-                                }}
-                              >
-                                Remove
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
+                        {catalogHotels.map((h) => {
+                          const isEditing = editingHotelId === h.id;
+                          return (
+                            <tr
+                              key={h.id}
+                              style={{ background: isEditing ? 'rgba(11, 79, 108, 0.06)' : undefined }}
+                            >
+                              <td style={{ ...cellStyle, fontWeight: 600 }}>
+                                <div>{h.name}</div>
+                                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', fontWeight: 400 }}>
+                                  {h.roomType}
+                                </div>
+                              </td>
+                              <td style={cellStyle}>
+                                {h.city}, {h.country}
+                              </td>
+                              <td style={cellStyle}>
+                                <div style={{ fontWeight: 600 }}>{h.starRating}</div>
+                                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>{h.category}</div>
+                              </td>
+                              <td style={cellStyle}>{h.mealPlan}</td>
+                              <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+                                {formatPrice(h.pricePerNightUsd)}
+                              </td>
+                              <td style={{ ...cellStyle, textAlign: 'right' }}>
+                                <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ocean btn-sm"
+                                    style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                                    onClick={() => handleSelectHotelForEdit(h)}
+                                  >
+                                    {isEditing ? 'Editing' : 'Edit'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-outline btn-sm"
+                                    style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
+                                    onClick={() => {
+                                      setCatalogHotels((prev) => prev.filter((item) => item.id !== h.id));
+                                      if (editingHotelId === h.id) resetHotelForm();
+                                      setNotice({ type: 'ok', text: `Removed hotel "${h.name}".` });
+                                    }}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -1948,15 +3277,27 @@ export default function AdminBackOfficePage() {
                   <div
                     style={{
                       background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
+                      border: editingHotelId ? '2px solid var(--color-ocean)' : '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
                       padding: '1.35rem',
                     }}
                   >
-                    <h2 style={{ fontSize: '0.98rem', fontWeight: 700, marginBottom: '1rem' }}>
-                      Add New Hotel
-                    </h2>
-                    <form onSubmit={handleCreateNewHotel} noValidate>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                      <h2 style={{ fontSize: '0.98rem', fontWeight: 800, margin: 0 }}>
+                        {editingHotelId ? 'Edit Hotel Listing' : 'Add New Hotel'}
+                      </h2>
+                      {editingHotelId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.2rem 0.55rem', fontSize: '0.72rem' }}
+                          onClick={resetHotelForm}
+                        >
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+                    <form onSubmit={handleCreateOrSaveHotel} noValidate>
                       <div className="form-group">
                         <label className="form-label">Hotel Name *</label>
                         <input
@@ -2074,6 +3415,39 @@ export default function AdminBackOfficePage() {
                         </div>
                       </div>
 
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div className="form-group">
+                          <label className="form-label">Guest Score (1.0–5.0)</label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            className="form-input"
+                            value={hotelRatingAvg}
+                            onChange={(e) => setHotelRatingAvg(Number(e.target.value))}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Reviews Count</label>
+                          <input
+                            type="number"
+                            className="form-input"
+                            value={hotelReviewCount}
+                            onChange={(e) => setHotelReviewCount(Number(e.target.value))}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Amenities (Comma-Separated)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={hotelAmenitiesText}
+                          onChange={(e) => setHotelAmenitiesText(e.target.value)}
+                          placeholder="Infinity Pool, Spa, Free Wi-Fi, Airport Transfer"
+                        />
+                      </div>
+
                       <AdminImagePicker
                         label="Hotel Photo *"
                         value={hotelImage}
@@ -2088,7 +3462,7 @@ export default function AdminBackOfficePage() {
                       <div className="form-group">
                         <label className="form-label">Description *</label>
                         <textarea
-                          rows={2}
+                          rows={3}
                           className={`form-textarea ${hotelErrors.desc ? 'input-error' : ''}`}
                           value={hotelDesc}
                           onChange={(e) => {
@@ -2101,16 +3475,18 @@ export default function AdminBackOfficePage() {
                       </div>
 
                       <button type="submit" className="btn btn-ocean btn-sm" style={{ width: '100%' }}>
-                        Publish Hotel
+                        {editingHotelId ? 'Save Changes to Hotel' : 'Publish Hotel'}
                       </button>
                     </form>
                   </div>
                 </div>
               )}
 
-              {/* 6. VEHICLES MANAGEMENT */}
+              {/* ================================================================
+                  6. VEHICLES MANAGEMENT (CREATE + FULL EDIT)
+                 ================================================================ */}
               {activeTab === 'VEHICLES' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 370px', gap: '1.5rem', alignItems: 'start' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 440px', gap: '1.5rem', alignItems: 'start' }}>
                   <div
                     style={{
                       background: 'var(--bg-surface)',
@@ -2119,6 +3495,29 @@ export default function AdminBackOfficePage() {
                       overflow: 'hidden',
                     }}
                   >
+                    <div
+                      style={{
+                        padding: '0.85rem 1rem',
+                        borderBottom: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <span style={{ fontWeight: 700, fontSize: '0.88rem' }}>
+                        All Vehicles ({catalogVehicles.length}) — Click &ldquo;Edit&rdquo; on any row to modify
+                      </span>
+                      {editingVehId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                          onClick={resetVehicleForm}
+                        >
+                          + Add New Vehicle
+                        </button>
+                      )}
+                    </div>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <thead>
                         <tr>
@@ -2127,39 +3526,56 @@ export default function AdminBackOfficePage() {
                           <th style={thStyle}>Experience &amp; Type</th>
                           <th style={thStyle}>Capacity</th>
                           <th style={thStyle}>Rate / Day</th>
-                          <th style={{ ...thStyle, textAlign: 'right' }}>Action</th>
+                          <th style={{ ...thStyle, textAlign: 'right' }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {catalogVehicles.map((v) => (
-                          <tr key={v.id}>
-                            <td style={{ ...cellStyle, fontWeight: 600 }}>{v.title}</td>
-                            <td style={cellStyle}>{v.country}</td>
-                            <td style={cellStyle}>
-                              <div style={{ fontWeight: 600 }}>{v.experienceCategory}</div>
-                              <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>{v.vehicleType}</div>
-                            </td>
-                            <td style={cellStyle}>
-                              {v.seats} Seats • {v.luggageCapacity}
-                            </td>
-                            <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
-                              {formatPrice(v.pricePerDayUsd)}
-                            </td>
-                            <td style={{ ...cellStyle, textAlign: 'right' }}>
-                              <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
-                                onClick={() => {
-                                  setCatalogVehicles((prev) => prev.filter((item) => item.id !== v.id));
-                                  setNotice({ type: 'ok', text: `Removed vehicle "${v.title}".` });
-                                }}
-                              >
-                                Remove
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
+                        {catalogVehicles.map((v) => {
+                          const isEditing = editingVehId === v.id;
+                          return (
+                            <tr
+                              key={v.id}
+                              style={{ background: isEditing ? 'rgba(11, 79, 108, 0.06)' : undefined }}
+                            >
+                              <td style={{ ...cellStyle, fontWeight: 600 }}>{v.title}</td>
+                              <td style={cellStyle}>{v.country}</td>
+                              <td style={cellStyle}>
+                                <div style={{ fontWeight: 600 }}>{v.experienceCategory}</div>
+                                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>{v.vehicleType}</div>
+                              </td>
+                              <td style={cellStyle}>
+                                {v.seats} Seats • {v.luggageCapacity}
+                              </td>
+                              <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+                                {formatPrice(v.pricePerDayUsd)}
+                              </td>
+                              <td style={{ ...cellStyle, textAlign: 'right' }}>
+                                <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ocean btn-sm"
+                                    style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                                    onClick={() => handleSelectVehicleForEdit(v)}
+                                  >
+                                    {isEditing ? 'Editing' : 'Edit'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-outline btn-sm"
+                                    style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
+                                    onClick={() => {
+                                      setCatalogVehicles((prev) => prev.filter((item) => item.id !== v.id));
+                                      if (editingVehId === v.id) resetVehicleForm();
+                                      setNotice({ type: 'ok', text: `Removed vehicle "${v.title}".` });
+                                    }}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -2167,15 +3583,27 @@ export default function AdminBackOfficePage() {
                   <div
                     style={{
                       background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
+                      border: editingVehId ? '2px solid var(--color-ocean)' : '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
                       padding: '1.35rem',
                     }}
                   >
-                    <h2 style={{ fontSize: '0.98rem', fontWeight: 700, marginBottom: '1rem' }}>
-                      Add New Vehicle
-                    </h2>
-                    <form onSubmit={handleCreateNewVehicle} noValidate>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                      <h2 style={{ fontSize: '0.98rem', fontWeight: 800, margin: 0 }}>
+                        {editingVehId ? 'Edit Vehicle Listing' : 'Add New Vehicle'}
+                      </h2>
+                      {editingVehId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.2rem 0.55rem', fontSize: '0.72rem' }}
+                          onClick={resetVehicleForm}
+                        >
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+                    <form onSubmit={handleCreateOrSaveVehicle} noValidate>
                       <div className="form-group">
                         <label className="form-label">Vehicle Title *</label>
                         <input
@@ -2234,7 +3662,7 @@ export default function AdminBackOfficePage() {
                         </select>
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem' }}>
                         <div className="form-group">
                           <label className="form-label">Seats *</label>
                           <input
@@ -2249,32 +3677,75 @@ export default function AdminBackOfficePage() {
                           {vehErrors.seats && <div className="form-error-msg">{vehErrors.seats}</div>}
                         </div>
                         <div className="form-group">
-                          <label className="form-label">Daily Rate (USD) *</label>
+                          <label className="form-label">Rate (USD) *</label>
                           <input
                             type="number"
                             className={`form-input ${vehErrors.price ? 'input-error' : ''}`}
                             value={vehPriceUsd}
                             onChange={(e) => {
-                              setVehPriceUsd(Number(e.target.value));
+                              const usd = Number(e.target.value);
+                              setVehPriceUsd(usd);
+                              setVehPriceLkr(usd * 300);
                               if (vehErrors.price) setVehErrors((p) => ({ ...p, price: '' }));
                             }}
                           />
                           {vehErrors.price && <div className="form-error-msg">{vehErrors.price}</div>}
                         </div>
+                        <div className="form-group">
+                          <label className="form-label">Rate (LKR)</label>
+                          <input
+                            type="number"
+                            className="form-input"
+                            value={vehPriceLkr}
+                            onChange={(e) => setVehPriceLkr(Number(e.target.value))}
+                          />
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div className="form-group">
+                          <label className="form-label">Luggage Capacity *</label>
+                          <input
+                            type="text"
+                            className={`form-input ${vehErrors.luggage ? 'input-error' : ''}`}
+                            value={vehLuggage}
+                            onChange={(e) => {
+                              setVehLuggage(e.target.value);
+                              if (vehErrors.luggage) setVehErrors((p) => ({ ...p, luggage: '' }));
+                            }}
+                          />
+                          {vehErrors.luggage && <div className="form-error-msg">{vehErrors.luggage}</div>}
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Transmission &amp; A/C</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={vehTransmission}
+                            onChange={(e) => setVehTransmission(e.target.value)}
+                          />
+                        </div>
                       </div>
 
                       <div className="form-group">
-                        <label className="form-label">Luggage Capacity *</label>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', fontWeight: 600 }}>
+                          <input
+                            type="checkbox"
+                            checked={vehWithChauffeur}
+                            onChange={(e) => setVehWithChauffeur(e.target.checked)}
+                          />
+                          Includes Dedicated Chauffeur / Pilot / Captain
+                        </label>
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Included Features (Comma-Separated)</label>
                         <input
                           type="text"
-                          className={`form-input ${vehErrors.luggage ? 'input-error' : ''}`}
-                          value={vehLuggage}
-                          onChange={(e) => {
-                            setVehLuggage(e.target.value);
-                            if (vehErrors.luggage) setVehErrors((p) => ({ ...p, luggage: '' }));
-                          }}
+                          className="form-input"
+                          value={vehFeaturesText}
+                          onChange={(e) => setVehFeaturesText(e.target.value)}
                         />
-                        {vehErrors.luggage && <div className="form-error-msg">{vehErrors.luggage}</div>}
                       </div>
 
                       <AdminImagePicker
@@ -2291,7 +3762,7 @@ export default function AdminBackOfficePage() {
                       <div className="form-group">
                         <label className="form-label">Description *</label>
                         <textarea
-                          rows={2}
+                          rows={3}
                           className={`form-textarea ${vehErrors.desc ? 'input-error' : ''}`}
                           value={vehDesc}
                           onChange={(e) => {
@@ -2304,16 +3775,18 @@ export default function AdminBackOfficePage() {
                       </div>
 
                       <button type="submit" className="btn btn-ocean btn-sm" style={{ width: '100%' }}>
-                        Publish Vehicle
+                        {editingVehId ? 'Save Changes to Vehicle' : 'Publish Vehicle'}
                       </button>
                     </form>
                   </div>
                 </div>
               )}
 
-              {/* 7. SPACES MANAGEMENT */}
+              {/* ================================================================
+                  7. SPACES MANAGEMENT (CREATE + FULL EDIT)
+                 ================================================================ */}
               {activeTab === 'SPACES' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 370px', gap: '1.5rem', alignItems: 'start' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 440px', gap: '1.5rem', alignItems: 'start' }}>
                   <div
                     style={{
                       background: 'var(--bg-surface)',
@@ -2322,6 +3795,29 @@ export default function AdminBackOfficePage() {
                       overflow: 'hidden',
                     }}
                   >
+                    <div
+                      style={{
+                        padding: '0.85rem 1rem',
+                        borderBottom: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <span style={{ fontWeight: 700, fontSize: '0.88rem' }}>
+                        All Spaces ({catalogSpaces.length}) — Click &ldquo;Edit&rdquo; on any row to modify
+                      </span>
+                      {editingSpaceId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                          onClick={resetSpaceForm}
+                        >
+                          + Add New Space
+                        </button>
+                      )}
+                    </div>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <thead>
                         <tr>
@@ -2330,37 +3826,54 @@ export default function AdminBackOfficePage() {
                           <th style={thStyle}>Space Type</th>
                           <th style={thStyle}>Duration</th>
                           <th style={thStyle}>Rate</th>
-                          <th style={{ ...thStyle, textAlign: 'right' }}>Action</th>
+                          <th style={{ ...thStyle, textAlign: 'right' }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {catalogSpaces.map((sp) => (
-                          <tr key={sp.id}>
-                            <td style={{ ...cellStyle, fontWeight: 600 }}>{sp.title}</td>
-                            <td style={cellStyle}>
-                              <div>{sp.country}</div>
-                              <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>{sp.location}</div>
-                            </td>
-                            <td style={cellStyle}>{sp.experienceLabel}</td>
-                            <td style={cellStyle}>{sp.durationHours}</td>
-                            <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
-                              {formatPrice(sp.pricePerSessionUsd)}
-                            </td>
-                            <td style={{ ...cellStyle, textAlign: 'right' }}>
-                              <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
-                                onClick={() => {
-                                  setCatalogSpaces((prev) => prev.filter((item) => item.id !== sp.id));
-                                  setNotice({ type: 'ok', text: `Removed space "${sp.title}".` });
-                                }}
-                              >
-                                Remove
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
+                        {catalogSpaces.map((sp) => {
+                          const isEditing = editingSpaceId === sp.id;
+                          return (
+                            <tr
+                              key={sp.id}
+                              style={{ background: isEditing ? 'rgba(11, 79, 108, 0.06)' : undefined }}
+                            >
+                              <td style={{ ...cellStyle, fontWeight: 600 }}>{sp.title}</td>
+                              <td style={cellStyle}>
+                                <div>{sp.country}</div>
+                                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>{sp.location}</div>
+                              </td>
+                              <td style={cellStyle}>{sp.experienceLabel}</td>
+                              <td style={cellStyle}>{sp.durationHours}</td>
+                              <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+                                {formatPrice(sp.pricePerSessionUsd)}
+                              </td>
+                              <td style={{ ...cellStyle, textAlign: 'right' }}>
+                                <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ocean btn-sm"
+                                    style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                                    onClick={() => handleSelectSpaceForEdit(sp)}
+                                  >
+                                    {isEditing ? 'Editing' : 'Edit'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-outline btn-sm"
+                                    style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
+                                    onClick={() => {
+                                      setCatalogSpaces((prev) => prev.filter((item) => item.id !== sp.id));
+                                      if (editingSpaceId === sp.id) resetSpaceForm();
+                                      setNotice({ type: 'ok', text: `Removed space "${sp.title}".` });
+                                    }}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -2368,15 +3881,27 @@ export default function AdminBackOfficePage() {
                   <div
                     style={{
                       background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
+                      border: editingSpaceId ? '2px solid var(--color-ocean)' : '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
                       padding: '1.35rem',
                     }}
                   >
-                    <h2 style={{ fontSize: '0.98rem', fontWeight: 700, marginBottom: '1rem' }}>
-                      Add New Space
-                    </h2>
-                    <form onSubmit={handleCreateNewSpace} noValidate>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                      <h2 style={{ fontSize: '0.98rem', fontWeight: 800, margin: 0 }}>
+                        {editingSpaceId ? 'Edit Space Listing' : 'Add New Space'}
+                      </h2>
+                      {editingSpaceId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.2rem 0.55rem', fontSize: '0.72rem' }}
+                          onClick={resetSpaceForm}
+                        >
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+                    <form onSubmit={handleCreateOrSaveSpace} noValidate>
                       <div className="form-group">
                         <label className="form-label">Space Title *</label>
                         <input
@@ -2413,7 +3938,11 @@ export default function AdminBackOfficePage() {
                           <select
                             className="form-select"
                             value={spaceType}
-                            onChange={(e) => setSpaceType(e.target.value as SpaceListing['spaceType'])}
+                            onChange={(e) => {
+                              const st = e.target.value as SpaceListing['spaceType'];
+                              setSpaceType(st);
+                              setSpaceExpLabel(`${st} Experience` as SpaceListing['experienceLabel']);
+                            }}
                           >
                             <option value="Natural">Natural</option>
                             <option value="Cultural">Cultural</option>
@@ -2424,18 +3953,30 @@ export default function AdminBackOfficePage() {
                         </div>
                       </div>
 
-                      <div className="form-group">
-                        <label className="form-label">Location *</label>
-                        <input
-                          type="text"
-                          className={`form-input ${spaceErrors.location ? 'input-error' : ''}`}
-                          value={spaceLocation}
-                          onChange={(e) => {
-                            setSpaceLocation(e.target.value);
-                            if (spaceErrors.location) setSpaceErrors((p) => ({ ...p, location: '' }));
-                          }}
-                        />
-                        {spaceErrors.location && <div className="form-error-msg">{spaceErrors.location}</div>}
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div className="form-group">
+                          <label className="form-label">Location *</label>
+                          <input
+                            type="text"
+                            className={`form-input ${spaceErrors.location ? 'input-error' : ''}`}
+                            value={spaceLocation}
+                            onChange={(e) => {
+                              setSpaceLocation(e.target.value);
+                              if (spaceErrors.location) setSpaceErrors((p) => ({ ...p, location: '' }));
+                            }}
+                          />
+                          {spaceErrors.location && <div className="form-error-msg">{spaceErrors.location}</div>}
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Capacity Label</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={spaceCapacity}
+                            onChange={(e) => setSpaceCapacity(e.target.value)}
+                            placeholder="Up to 12 Guests"
+                          />
+                        </div>
                       </div>
 
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
@@ -2467,6 +4008,16 @@ export default function AdminBackOfficePage() {
                         </div>
                       </div>
 
+                      <div className="form-group">
+                        <label className="form-label">Highlights (Comma-Separated)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={spaceHighlightsText}
+                          onChange={(e) => setSpaceHighlightsText(e.target.value)}
+                        />
+                      </div>
+
                       <AdminImagePicker
                         label="Space Photo *"
                         value={spaceImage}
@@ -2481,7 +4032,7 @@ export default function AdminBackOfficePage() {
                       <div className="form-group">
                         <label className="form-label">Description *</label>
                         <textarea
-                          rows={2}
+                          rows={3}
                           className={`form-textarea ${spaceErrors.desc ? 'input-error' : ''}`}
                           value={spaceDesc}
                           onChange={(e) => {
@@ -2494,16 +4045,18 @@ export default function AdminBackOfficePage() {
                       </div>
 
                       <button type="submit" className="btn btn-ocean btn-sm" style={{ width: '100%' }}>
-                        Publish Space
+                        {editingSpaceId ? 'Save Changes to Space' : 'Publish Space'}
                       </button>
                     </form>
                   </div>
                 </div>
               )}
 
-              {/* 8. EVENTS MANAGEMENT */}
+              {/* ================================================================
+                  8. EVENTS MANAGEMENT (CREATE + FULL EDIT)
+                 ================================================================ */}
               {activeTab === 'EVENTS' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 370px', gap: '1.5rem', alignItems: 'start' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 440px', gap: '1.5rem', alignItems: 'start' }}>
                   <div
                     style={{
                       background: 'var(--bg-surface)',
@@ -2512,6 +4065,29 @@ export default function AdminBackOfficePage() {
                       overflow: 'hidden',
                     }}
                   >
+                    <div
+                      style={{
+                        padding: '0.85rem 1rem',
+                        borderBottom: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <span style={{ fontWeight: 700, fontSize: '0.88rem' }}>
+                        All Events ({catalogEvents.length}) — Click &ldquo;Edit&rdquo; on any row to modify
+                      </span>
+                      {editingEvtId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                          onClick={resetEventForm}
+                        >
+                          + Add New Event
+                        </button>
+                      )}
+                    </div>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <thead>
                         <tr>
@@ -2520,40 +4096,57 @@ export default function AdminBackOfficePage() {
                           <th style={thStyle}>Type &amp; Mode</th>
                           <th style={thStyle}>Date</th>
                           <th style={thStyle}>Ticket Price</th>
-                          <th style={{ ...thStyle, textAlign: 'right' }}>Action</th>
+                          <th style={{ ...thStyle, textAlign: 'right' }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {catalogEvents.map((evt) => (
-                          <tr key={evt.id}>
-                            <td style={{ ...cellStyle, fontWeight: 600 }}>{evt.title}</td>
-                            <td style={cellStyle}>
-                              <div>{evt.country}</div>
-                              <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>{evt.venue}</div>
-                            </td>
-                            <td style={cellStyle}>
-                              <div style={{ fontWeight: 600 }}>{evt.eventType}</div>
-                              <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>{evt.timeMode}</div>
-                            </td>
-                            <td style={cellStyle}>{evt.dateLabel}</td>
-                            <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
-                              {formatPrice(evt.priceUsd)}
-                            </td>
-                            <td style={{ ...cellStyle, textAlign: 'right' }}>
-                              <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
-                                onClick={() => {
-                                  setCatalogEvents((prev) => prev.filter((item) => item.id !== evt.id));
-                                  setNotice({ type: 'ok', text: `Removed event "${evt.title}".` });
-                                }}
-                              >
-                                Remove
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
+                        {catalogEvents.map((evt) => {
+                          const isEditing = editingEvtId === evt.id;
+                          return (
+                            <tr
+                              key={evt.id}
+                              style={{ background: isEditing ? 'rgba(11, 79, 108, 0.06)' : undefined }}
+                            >
+                              <td style={{ ...cellStyle, fontWeight: 600 }}>{evt.title}</td>
+                              <td style={cellStyle}>
+                                <div>{evt.country}</div>
+                                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>{evt.venue}</div>
+                              </td>
+                              <td style={cellStyle}>
+                                <div style={{ fontWeight: 600 }}>{evt.eventType}</div>
+                                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>{evt.timeMode}</div>
+                              </td>
+                              <td style={cellStyle}>{evt.dateLabel}</td>
+                              <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+                                {formatPrice(evt.priceUsd)}
+                              </td>
+                              <td style={{ ...cellStyle, textAlign: 'right' }}>
+                                <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ocean btn-sm"
+                                    style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                                    onClick={() => handleSelectEventForEdit(evt)}
+                                  >
+                                    {isEditing ? 'Editing' : 'Edit'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-outline btn-sm"
+                                    style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
+                                    onClick={() => {
+                                      setCatalogEvents((prev) => prev.filter((item) => item.id !== evt.id));
+                                      if (editingEvtId === evt.id) resetEventForm();
+                                      setNotice({ type: 'ok', text: `Removed event "${evt.title}".` });
+                                    }}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -2561,15 +4154,27 @@ export default function AdminBackOfficePage() {
                   <div
                     style={{
                       background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
+                      border: editingEvtId ? '2px solid var(--color-ocean)' : '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
                       padding: '1.35rem',
                     }}
                   >
-                    <h2 style={{ fontSize: '0.98rem', fontWeight: 700, marginBottom: '1rem' }}>
-                      Add New Event
-                    </h2>
-                    <form onSubmit={handleCreateNewEvent} noValidate>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                      <h2 style={{ fontSize: '0.98rem', fontWeight: 800, margin: 0 }}>
+                        {editingEvtId ? 'Edit Event Listing' : 'Add New Event'}
+                      </h2>
+                      {editingEvtId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.2rem 0.55rem', fontSize: '0.72rem' }}
+                          onClick={resetEventForm}
+                        >
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+                    <form onSubmit={handleCreateOrSaveEvent} noValidate>
                       <div className="form-group">
                         <label className="form-label">Event Title *</label>
                         <input
@@ -2632,7 +4237,20 @@ export default function AdminBackOfficePage() {
                           </select>
                         </div>
                         <div className="form-group">
-                          <label className="form-label">Event Date *</label>
+                          <label className="form-label">Display Date Label</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={evtDateLabel}
+                            onChange={(e) => setEvtDateLabel(e.target.value)}
+                            placeholder="August 2026"
+                          />
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div className="form-group">
+                          <label className="form-label">Start Date *</label>
                           <input
                             type="date"
                             className={`form-input ${evtErrors.startDate ? 'input-error' : ''}`}
@@ -2643,6 +4261,15 @@ export default function AdminBackOfficePage() {
                             }}
                           />
                           {evtErrors.startDate && <div className="form-error-msg">{evtErrors.startDate}</div>}
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">End Date</label>
+                          <input
+                            type="date"
+                            className="form-input"
+                            value={evtEndDate}
+                            onChange={(e) => setEvtEndDate(e.target.value)}
+                          />
                         </div>
                       </div>
 
@@ -2655,6 +4282,7 @@ export default function AdminBackOfficePage() {
                             value={evtVenue}
                             onChange={(e) => {
                               setEvtVenue(e.target.value);
+                              setEvtCity(e.target.value);
                               if (evtErrors.venue) setEvtErrors((p) => ({ ...p, venue: '' }));
                             }}
                           />
@@ -2667,7 +4295,9 @@ export default function AdminBackOfficePage() {
                             className={`form-input ${evtErrors.price ? 'input-error' : ''}`}
                             value={evtPriceUsd}
                             onChange={(e) => {
-                              setEvtPriceUsd(Number(e.target.value));
+                              const usd = Number(e.target.value);
+                              setEvtPriceUsd(usd);
+                              setEvtPriceLkr(usd * 300);
                               if (evtErrors.price) setEvtErrors((p) => ({ ...p, price: '' }));
                             }}
                           />
@@ -2689,7 +4319,7 @@ export default function AdminBackOfficePage() {
                       <div className="form-group">
                         <label className="form-label">Description *</label>
                         <textarea
-                          rows={2}
+                          rows={3}
                           className={`form-textarea ${evtErrors.desc ? 'input-error' : ''}`}
                           value={evtDesc}
                           onChange={(e) => {
@@ -2702,16 +4332,18 @@ export default function AdminBackOfficePage() {
                       </div>
 
                       <button type="submit" className="btn btn-ocean btn-sm" style={{ width: '100%' }}>
-                        Publish Event
+                        {editingEvtId ? 'Save Changes to Event' : 'Publish Event'}
                       </button>
                     </form>
                   </div>
                 </div>
               )}
 
-              {/* 9. DESTINATIONS MANAGEMENT */}
+              {/* ================================================================
+                  9. DESTINATIONS MANAGEMENT (CREATE + FULL EDIT)
+                 ================================================================ */}
               {activeTab === 'DESTINATIONS' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 370px', gap: '1.5rem', alignItems: 'start' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 440px', gap: '1.5rem', alignItems: 'start' }}>
                   <div
                     style={{
                       background: 'var(--bg-surface)',
@@ -2720,6 +4352,29 @@ export default function AdminBackOfficePage() {
                       overflow: 'hidden',
                     }}
                   >
+                    <div
+                      style={{
+                        padding: '0.85rem 1rem',
+                        borderBottom: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <span style={{ fontWeight: 700, fontSize: '0.88rem' }}>
+                        All Destinations ({catalogDestinations.length}) — Click &ldquo;Edit&rdquo; on any row to modify
+                      </span>
+                      {editingDestId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                          onClick={resetDestinationForm}
+                        >
+                          + Add New Destination
+                        </button>
+                      )}
+                    </div>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <thead>
                         <tr>
@@ -2727,33 +4382,50 @@ export default function AdminBackOfficePage() {
                           <th style={thStyle}>Country</th>
                           <th style={thStyle}>Type</th>
                           <th style={thStyle}>Packages From</th>
-                          <th style={{ ...thStyle, textAlign: 'right' }}>Action</th>
+                          <th style={{ ...thStyle, textAlign: 'right' }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {catalogDestinations.map((d) => (
-                          <tr key={d.id}>
-                            <td style={{ ...cellStyle, fontWeight: 600 }}>{d.name}</td>
-                            <td style={cellStyle}>{d.country}</td>
-                            <td style={cellStyle}>{d.destinationType}</td>
-                            <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
-                              {formatPrice(d.startingPriceUsd)}
-                            </td>
-                            <td style={{ ...cellStyle, textAlign: 'right' }}>
-                              <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
-                                onClick={() => {
-                                  setCatalogDestinations((prev) => prev.filter((item) => item.id !== d.id));
-                                  setNotice({ type: 'ok', text: `Removed destination "${d.name}".` });
-                                }}
-                              >
-                                Remove
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
+                        {catalogDestinations.map((d) => {
+                          const isEditing = editingDestId === d.id;
+                          return (
+                            <tr
+                              key={d.id}
+                              style={{ background: isEditing ? 'rgba(11, 79, 108, 0.06)' : undefined }}
+                            >
+                              <td style={{ ...cellStyle, fontWeight: 600 }}>{d.name}</td>
+                              <td style={cellStyle}>{d.country}</td>
+                              <td style={cellStyle}>{d.destinationType}</td>
+                              <td style={{ ...cellStyle, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+                                {formatPrice(d.startingPriceUsd)}
+                              </td>
+                              <td style={{ ...cellStyle, textAlign: 'right' }}>
+                                <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ocean btn-sm"
+                                    style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                                    onClick={() => handleSelectDestinationForEdit(d)}
+                                  >
+                                    {isEditing ? 'Editing' : 'Edit'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-outline btn-sm"
+                                    style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
+                                    onClick={() => {
+                                      setCatalogDestinations((prev) => prev.filter((item) => item.id !== d.id));
+                                      if (editingDestId === d.id) resetDestinationForm();
+                                      setNotice({ type: 'ok', text: `Removed destination "${d.name}".` });
+                                    }}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -2761,15 +4433,27 @@ export default function AdminBackOfficePage() {
                   <div
                     style={{
                       background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
+                      border: editingDestId ? '2px solid var(--color-ocean)' : '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
                       padding: '1.35rem',
                     }}
                   >
-                    <h2 style={{ fontSize: '0.98rem', fontWeight: 700, marginBottom: '1rem' }}>
-                      Add New Destination
-                    </h2>
-                    <form onSubmit={handleCreateNewDestination} noValidate>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                      <h2 style={{ fontSize: '0.98rem', fontWeight: 800, margin: 0 }}>
+                        {editingDestId ? 'Edit Destination' : 'Add New Destination'}
+                      </h2>
+                      {editingDestId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.2rem 0.55rem', fontSize: '0.72rem' }}
+                          onClick={resetDestinationForm}
+                        >
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+                    <form onSubmit={handleCreateOrSaveDestination} noValidate>
                       <div className="form-group">
                         <label className="form-label">Destination Name *</label>
                         <input
@@ -2818,18 +4502,30 @@ export default function AdminBackOfficePage() {
                         </div>
                       </div>
 
-                      <div className="form-group">
-                        <label className="form-label">Starting Package Price (USD) *</label>
-                        <input
-                          type="number"
-                          className={`form-input ${destErrors.price ? 'input-error' : ''}`}
-                          value={destPriceUsd}
-                          onChange={(e) => {
-                            setDestPriceUsd(Number(e.target.value));
-                            if (destErrors.price) setDestErrors((p) => ({ ...p, price: '' }));
-                          }}
-                        />
-                        {destErrors.price && <div className="form-error-msg">{destErrors.price}</div>}
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div className="form-group">
+                          <label className="form-label">Starting Package Price (USD) *</label>
+                          <input
+                            type="number"
+                            className={`form-input ${destErrors.price ? 'input-error' : ''}`}
+                            value={destPriceUsd}
+                            onChange={(e) => {
+                              setDestPriceUsd(Number(e.target.value));
+                              if (destErrors.price) setDestErrors((p) => ({ ...p, price: '' }));
+                            }}
+                          />
+                          {destErrors.price && <div className="form-error-msg">{destErrors.price}</div>}
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Guest Rating (1.0–5.0)</label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            className="form-input"
+                            value={destRating}
+                            onChange={(e) => setDestRating(Number(e.target.value))}
+                          />
+                        </div>
                       </div>
 
                       <div className="form-group">
@@ -2856,7 +4552,7 @@ export default function AdminBackOfficePage() {
                       <div className="form-group">
                         <label className="form-label">Description *</label>
                         <textarea
-                          rows={2}
+                          rows={3}
                           className={`form-textarea ${destErrors.desc ? 'input-error' : ''}`}
                           value={destDesc}
                           onChange={(e) => {
@@ -2869,16 +4565,18 @@ export default function AdminBackOfficePage() {
                       </div>
 
                       <button type="submit" className="btn btn-ocean btn-sm" style={{ width: '100%' }}>
-                        Publish Destination
+                        {editingDestId ? 'Save Changes to Destination' : 'Publish Destination'}
                       </button>
                     </form>
                   </div>
                 </div>
               )}
 
-              {/* 10. GALLERY MANAGEMENT */}
+              {/* ================================================================
+                  10. GALLERY MANAGEMENT (CREATE + FULL EDIT)
+                 ================================================================ */}
               {activeTab === 'GALLERY' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 370px', gap: '1.5rem', alignItems: 'start' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 440px', gap: '1.5rem', alignItems: 'start' }}>
                   <div
                     style={{
                       background: 'var(--bg-surface)',
@@ -2887,6 +4585,29 @@ export default function AdminBackOfficePage() {
                       overflow: 'hidden',
                     }}
                   >
+                    <div
+                      style={{
+                        padding: '0.85rem 1rem',
+                        borderBottom: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <span style={{ fontWeight: 700, fontSize: '0.88rem' }}>
+                        All Gallery Photos ({catalogGallery.length}) — Click &ldquo;Edit&rdquo; on any row to modify
+                      </span>
+                      {editingGalId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                          onClick={resetGalleryForm}
+                        >
+                          + Add New Photo
+                        </button>
+                      )}
+                    </div>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <thead>
                         <tr>
@@ -2894,31 +4615,48 @@ export default function AdminBackOfficePage() {
                           <th style={thStyle}>Location</th>
                           <th style={thStyle}>Category</th>
                           <th style={thStyle}>Date</th>
-                          <th style={{ ...thStyle, textAlign: 'right' }}>Action</th>
+                          <th style={{ ...thStyle, textAlign: 'right' }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {catalogGallery.map((g) => (
-                          <tr key={g.id}>
-                            <td style={{ ...cellStyle, fontWeight: 600 }}>{g.title}</td>
-                            <td style={cellStyle}>{g.country}</td>
-                            <td style={cellStyle}>{g.category}</td>
-                            <td style={cellStyle}>{g.date}</td>
-                            <td style={{ ...cellStyle, textAlign: 'right' }}>
-                              <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
-                                onClick={() => {
-                                  setCatalogGallery((prev) => prev.filter((item) => item.id !== g.id));
-                                  setNotice({ type: 'ok', text: `Removed photo "${g.title}".` });
-                                }}
-                              >
-                                Remove
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
+                        {catalogGallery.map((g) => {
+                          const isEditing = editingGalId === g.id;
+                          return (
+                            <tr
+                              key={g.id}
+                              style={{ background: isEditing ? 'rgba(11, 79, 108, 0.06)' : undefined }}
+                            >
+                              <td style={{ ...cellStyle, fontWeight: 600 }}>{g.title}</td>
+                              <td style={cellStyle}>{g.country}</td>
+                              <td style={cellStyle}>{g.category}</td>
+                              <td style={cellStyle}>{g.date}</td>
+                              <td style={{ ...cellStyle, textAlign: 'right' }}>
+                                <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ocean btn-sm"
+                                    style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                                    onClick={() => handleSelectGalleryForEdit(g)}
+                                  >
+                                    {isEditing ? 'Editing' : 'Edit'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-outline btn-sm"
+                                    style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
+                                    onClick={() => {
+                                      setCatalogGallery((prev) => prev.filter((item) => item.id !== g.id));
+                                      if (editingGalId === g.id) resetGalleryForm();
+                                      setNotice({ type: 'ok', text: `Removed photo "${g.title}".` });
+                                    }}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -2926,15 +4664,27 @@ export default function AdminBackOfficePage() {
                   <div
                     style={{
                       background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
+                      border: editingGalId ? '2px solid var(--color-ocean)' : '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
                       padding: '1.35rem',
                     }}
                   >
-                    <h2 style={{ fontSize: '0.98rem', fontWeight: 700, marginBottom: '1rem' }}>
-                      Add New Gallery Photo
-                    </h2>
-                    <form onSubmit={handleCreateNewGalleryItem} noValidate>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                      <h2 style={{ fontSize: '0.98rem', fontWeight: 800, margin: 0 }}>
+                        {editingGalId ? 'Edit Gallery Photo' : 'Add New Gallery Photo'}
+                      </h2>
+                      {editingGalId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.2rem 0.55rem', fontSize: '0.72rem' }}
+                          onClick={resetGalleryForm}
+                        >
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+                    <form onSubmit={handleCreateOrSaveGalleryItem} noValidate>
                       <div className="form-group">
                         <label className="form-label">Photo Title *</label>
                         <input
@@ -2952,7 +4702,7 @@ export default function AdminBackOfficePage() {
 
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                         <div className="form-group">
-                          <label className="form-label">Country *</label>
+                          <label className="form-label">Country / Location *</label>
                           <input
                             type="text"
                             className={`form-input ${galErrors.country ? 'input-error' : ''}`}
@@ -2980,6 +4730,27 @@ export default function AdminBackOfficePage() {
                         </div>
                       </div>
 
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div className="form-group">
+                          <label className="form-label">Date Label</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={galDate}
+                            onChange={(e) => setGalDate(e.target.value)}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Photographer Credit</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={galPhotographer}
+                            onChange={(e) => setGalPhotographer(e.target.value)}
+                          />
+                        </div>
+                      </div>
+
                       <AdminImagePicker
                         label="Gallery Photo *"
                         value={galImage}
@@ -2994,7 +4765,7 @@ export default function AdminBackOfficePage() {
                       <div className="form-group">
                         <label className="form-label">Caption / Description *</label>
                         <textarea
-                          rows={2}
+                          rows={3}
                           className={`form-textarea ${galErrors.desc ? 'input-error' : ''}`}
                           value={galDesc}
                           onChange={(e) => {
@@ -3007,16 +4778,18 @@ export default function AdminBackOfficePage() {
                       </div>
 
                       <button type="submit" className="btn btn-ocean btn-sm" style={{ width: '100%' }}>
-                        Publish Photo
+                        {editingGalId ? 'Save Changes to Photo' : 'Publish Photo'}
                       </button>
                     </form>
                   </div>
                 </div>
               )}
 
-              {/* 11. BLOGS MANAGEMENT */}
+              {/* ================================================================
+                  11. BLOGS MANAGEMENT (CREATE + FULL EDIT)
+                 ================================================================ */}
               {activeTab === 'BLOGS' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 370px', gap: '1.5rem', alignItems: 'start' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 440px', gap: '1.5rem', alignItems: 'start' }}>
                   <div
                     style={{
                       background: 'var(--bg-surface)',
@@ -3025,6 +4798,29 @@ export default function AdminBackOfficePage() {
                       overflow: 'hidden',
                     }}
                   >
+                    <div
+                      style={{
+                        padding: '0.85rem 1rem',
+                        borderBottom: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <span style={{ fontWeight: 700, fontSize: '0.88rem' }}>
+                        All Blog Articles ({catalogBlogs.length}) — Click &ldquo;Edit&rdquo; on any row to modify
+                      </span>
+                      {editingBlogId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                          onClick={resetBlogForm}
+                        >
+                          + Add New Article
+                        </button>
+                      )}
+                    </div>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <thead>
                         <tr>
@@ -3032,35 +4828,52 @@ export default function AdminBackOfficePage() {
                           <th style={thStyle}>Category</th>
                           <th style={thStyle}>Author</th>
                           <th style={thStyle}>Read Time</th>
-                          <th style={{ ...thStyle, textAlign: 'right' }}>Action</th>
+                          <th style={{ ...thStyle, textAlign: 'right' }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {catalogBlogs.map((b) => (
-                          <tr key={b.id}>
-                            <td style={{ ...cellStyle, fontWeight: 600 }}>
-                              <Link href={`/blog/${b.slug}`} style={{ color: 'var(--color-ocean)' }}>
-                                {b.title}
-                              </Link>
-                            </td>
-                            <td style={cellStyle}>{b.category}</td>
-                            <td style={cellStyle}>{b.author.name}</td>
-                            <td style={cellStyle}>{b.readingTimeMinutes} min</td>
-                            <td style={{ ...cellStyle, textAlign: 'right' }}>
-                              <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
-                                onClick={() => {
-                                  setCatalogBlogs((prev) => prev.filter((item) => item.id !== b.id));
-                                  setNotice({ type: 'ok', text: `Removed blog article "${b.title}".` });
-                                }}
-                              >
-                                Remove
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
+                        {catalogBlogs.map((b) => {
+                          const isEditing = editingBlogId === b.id;
+                          return (
+                            <tr
+                              key={b.id}
+                              style={{ background: isEditing ? 'rgba(11, 79, 108, 0.06)' : undefined }}
+                            >
+                              <td style={{ ...cellStyle, fontWeight: 600 }}>
+                                <Link href={`/blog/${b.slug}`} style={{ color: 'var(--color-ocean)' }}>
+                                  {b.title}
+                                </Link>
+                              </td>
+                              <td style={cellStyle}>{b.category}</td>
+                              <td style={cellStyle}>{b.author.name}</td>
+                              <td style={cellStyle}>{b.readingTimeMinutes} min</td>
+                              <td style={{ ...cellStyle, textAlign: 'right' }}>
+                                <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ocean btn-sm"
+                                    style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                                    onClick={() => handleSelectBlogForEdit(b)}
+                                  >
+                                    {isEditing ? 'Editing' : 'Edit'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-outline btn-sm"
+                                    style={{ padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--color-coral)' }}
+                                    onClick={() => {
+                                      setCatalogBlogs((prev) => prev.filter((item) => item.id !== b.id));
+                                      if (editingBlogId === b.id) resetBlogForm();
+                                      setNotice({ type: 'ok', text: `Removed blog article "${b.title}".` });
+                                    }}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -3068,15 +4881,27 @@ export default function AdminBackOfficePage() {
                   <div
                     style={{
                       background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
+                      border: editingBlogId ? '2px solid var(--color-ocean)' : '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
                       padding: '1.35rem',
                     }}
                   >
-                    <h2 style={{ fontSize: '0.98rem', fontWeight: 700, marginBottom: '1rem' }}>
-                      Add New Blog Article
-                    </h2>
-                    <form onSubmit={handleCreateNewBlog} noValidate>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                      <h2 style={{ fontSize: '0.98rem', fontWeight: 800, margin: 0 }}>
+                        {editingBlogId ? 'Edit Blog Article' : 'Add New Blog Article'}
+                      </h2>
+                      {editingBlogId && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ padding: '0.2rem 0.55rem', fontSize: '0.72rem' }}
+                          onClick={resetBlogForm}
+                        >
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+                    <form onSubmit={handleCreateOrSaveBlog} noValidate>
                       <div className="form-group">
                         <label className="form-label">Article Title *</label>
                         <input
@@ -3121,18 +4946,29 @@ export default function AdminBackOfficePage() {
                         </div>
                       </div>
 
-                      <div className="form-group">
-                        <label className="form-label">Author Name *</label>
-                        <input
-                          type="text"
-                          className={`form-input ${blogErrors.author ? 'input-error' : ''}`}
-                          value={blogAuthor}
-                          onChange={(e) => {
-                            setBlogAuthor(e.target.value);
-                            if (blogErrors.author) setBlogErrors((p) => ({ ...p, author: '' }));
-                          }}
-                        />
-                        {blogErrors.author && <div className="form-error-msg">{blogErrors.author}</div>}
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div className="form-group">
+                          <label className="form-label">Author Name *</label>
+                          <input
+                            type="text"
+                            className={`form-input ${blogErrors.author ? 'input-error' : ''}`}
+                            value={blogAuthor}
+                            onChange={(e) => {
+                              setBlogAuthor(e.target.value);
+                              if (blogErrors.author) setBlogErrors((p) => ({ ...p, author: '' }));
+                            }}
+                          />
+                          {blogErrors.author && <div className="form-error-msg">{blogErrors.author}</div>}
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Author Role</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={blogAuthorRole}
+                            onChange={(e) => setBlogAuthorRole(e.target.value)}
+                          />
+                        </div>
                       </div>
 
                       <AdminImagePicker
@@ -3161,8 +4997,18 @@ export default function AdminBackOfficePage() {
                         {blogErrors.subtitle && <div className="form-error-msg">{blogErrors.subtitle}</div>}
                       </div>
 
+                      <div className="form-group">
+                        <label className="form-label">Key Takeaways (One per line)</label>
+                        <textarea
+                          rows={3}
+                          className="form-textarea"
+                          value={blogTakeawaysLines}
+                          onChange={(e) => setBlogTakeawaysLines(e.target.value)}
+                        />
+                      </div>
+
                       <button type="submit" className="btn btn-ocean btn-sm" style={{ width: '100%' }}>
-                        Publish Blog Article
+                        {editingBlogId ? 'Save Changes to Blog Article' : 'Publish Blog Article'}
                       </button>
                     </form>
                   </div>

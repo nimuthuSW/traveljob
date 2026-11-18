@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { SPACES_CATALOG, SpaceListing } from '@/lib/CatalogListingsData';
+import { SpaceListing } from '@/lib/CatalogListingsData';
 import { usePreferences } from '@/context/PreferencesContext';
 import { ServiceBookingModal } from '@/components/ServiceBookingModal';
 
@@ -17,7 +17,7 @@ const SPACE_TYPES: Array<'Natural' | 'Cultural' | 'Food' | 'Region' | 'Adventure
 const COUNTRIES = ['Sri Lanka', 'Maldives', 'Thailand', 'India', 'Bali', 'Japan'];
 
 export default function SpacesListingPage() {
-  const { formatPrice } = usePreferences();
+  const { formatPrice, catalogSpaces: SPACES_CATALOG } = usePreferences();
 
   const [viewMode, setViewMode] = useState<'GRID' | 'LIST'>('GRID');
   const [keyword, setKeyword] = useState('');
@@ -46,7 +46,7 @@ export default function SpacesListingPage() {
       if (selectedSpaceTypes.length > 0 && !selectedSpaceTypes.includes(sp.spaceType)) return false;
       return true;
     });
-  }, [keyword, selectedCountries, selectedSpaceTypes]);
+  }, [SPACES_CATALOG, keyword, selectedCountries, selectedSpaceTypes]);
 
   const resetFilters = () => {
     setKeyword('');
